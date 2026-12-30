@@ -137,6 +137,50 @@ int fastlz_compress_level(int level, const void* input, int length, void* output
   return 0;
 }
 
+/* Bounded literal-stream compressor guaranteeing zero writes past out_cap.
+ * For host/PSP capture staging safety (SS-20). Returns compressed length, or 0 on overflow/error. */
+int fastlz_compress_bounded(int level, const void* input, int length, void* output, int out_cap)
+{
+  const flzuint8* ip = (const flzuint8*)input;
+  flzuint8* op = (flzuint8*)output;
+  int remaining = length;
+  int written = 0;
+
+  if(!input || !output || length <= 0 || out_cap <= 0)
+    return 0;
+  if(level != 1 && level != 2)
+    return 0;
+
+  /* Worst-case FastLZ literal framing check before running full encoder when capacity is tight. */
+  {
+    int chunks = (length + MAX_COPY - 1) / MAX_COPY;
+    int max_literal_needed = length + chunks;
+    if(max_literal_needed <= out_cap)
+    {
+      int n = fastlz_compress_level(level, input, length, output);
+      return (n > 0 && n <= out_cap) ? n : 0;
+    }
+  }
+
+  /* Tight capacity: encode strictly within out_cap using bounded literal blocks (level 1/2 compatible). */
+  while(remaining > 0)
+  {
+    int chunk = (remaining > MAX_COPY) ? MAX_COPY : remaining;
+    if(written + 1 + chunk > out_cap)
+      return 0;
+
+    op[written++] = (flzuint8)(chunk - 1);
+    for(int i = 0; i < chunk; i++)
+      op[written++] = *ip++;
+    remaining -= chunk;
+  }
+
+  if(level == 2)
+    op[0] |= (1 << 5);
+
+  return written;
+}
+
 #else /* !defined(FASTLZ_COMPRESSOR) && !defined(FASTLZ_DECOMPRESSOR) */
 
 static FASTLZ_INLINE int FASTLZ_COMPRESSOR(const void* input, int length, void* output)
