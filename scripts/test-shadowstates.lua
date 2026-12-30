@@ -58,11 +58,58 @@ local groups = {
         includes = { src_dir },
         defines = { "SHADOWSTATES_HOST_TEST=1" },
     },
+    format = {
+        sources = {
+            src_dir .. "/state_format.c",
+            "tests/host/test_format.c",
+        },
+        includes = { src_dir },
+        defines = { "SHADOWSTATES_HOST_TEST=1" },
+    },
+    storage_io = {
+        sources = {
+            src_dir .. "/state_write.c",
+            src_dir .. "/state_publish.c",
+            "tests/host/test_storage_io.c",
+        },
+        includes = { src_dir },
+        defines = { "SHADOWSTATES_HOST_TEST=1" },
+    },
+    load_preflight = {
+        sources = {
+            src_dir .. "/state_format.c",
+            src_dir .. "/load_preflight.c",
+            "tests/host/test_load_preflight.c",
+        },
+        includes = { src_dir },
+        defines = { "SHADOWSTATES_HOST_TEST=1" },
+    },
+    codec = {
+        sources = {
+            src_dir .. "/load_processing_data_src/fastlz_decompress.c",
+            src_dir .. "/save_processing_data_src/fastlz_compress.c",
+            "tests/host/test_codec.c",
+        },
+        includes = { src_dir, src_dir .. "/load_processing_data_src", src_dir .. "/save_processing_data_src" },
+        defines = { "SHADOWSTATES_HOST_TEST=1" },
+        extra_flags = { "-Wno-unused-function", "-Wno-sign-compare" },
+    },
+    runtime = {
+        sources = {
+            src_dir .. "/state_operation.c",
+            src_dir .. "/controls_home.c",
+            src_dir .. "/state_diagnostics.c",
+            src_dir .. "/state_feedback.c",
+            "tests/host/test_runtime.c",
+        },
+        includes = { src_dir },
+        defines = { "SHADOWSTATES_HOST_TEST=1" },
+    },
 }
 
 if not group or not groups[group] then
     io.stderr:write("Usage: luajit scripts/test-shadowstates.lua <group>\n")
-    io.stderr:write("Available groups: profile, hooks, memory, path, capacity, storage\n")
+    io.stderr:write("Available groups: profile, hooks, memory, path, capacity, storage, format, storage_io, load_preflight, codec, runtime\n")
     os.exit(2)
 end
 
@@ -104,6 +151,9 @@ for _, inc in ipairs(cfg.includes or {}) do
 end
 for _, def in ipairs(cfg.defines or {}) do
     parts[#parts + 1] = "-D" .. def
+end
+for _, flag in ipairs(cfg.extra_flags or {}) do
+    parts[#parts + 1] = flag
 end
 for _, src in ipairs(cfg.sources) do
     parts[#parts + 1] = quote(src)
