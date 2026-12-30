@@ -100,7 +100,7 @@ Os caminhos de código abaixo são relativos a `pspstates_v2_src/src/pspstates_v
 
 #### T2: Resolver alvos de hook sem escrita
 
-- [ ] **Entregável:** resolvedor de perfil e plano dry-run que rejeita alvo inválido ou ambíguo antes da aplicação. Introduzir runner Q junto aos testes do componente; não ligar o resolvedor ao kernel ainda.
+- [x] **Entregável:** resolvedor de perfil e plano dry-run que rejeita alvo inválido ou ambíguo antes da aplicação. Introduzir runner Q junto aos testes do componente; não ligar o resolvedor ao kernel ainda.
 **Where**: `runtime_profile.c`
 **Depends on**: T1
 **Reuses**: contexto GAME e descritores de `main.c`
