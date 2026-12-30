@@ -168,7 +168,7 @@ Os caminhos de código abaixo são relativos a `pspstates_v2_src/src/pspstates_v
 
 #### T8: Definir e validar o envelope do snapshot
 
-- [ ] **Entregável:** contrato serializado do envelope v1 com validação estrutural, digest e identidade de ambiente; não aceitar v2. Confirmar representação e orçamento dos campos definidos no design.
+- [x] **Entregável:** contrato serializado do envelope v1 com validação estrutural, digest e identidade de ambiente; não aceitar v2. Confirmar representação e orçamento dos campos definidos no design.
 **Where**: `state_format.c`
 **Depends on**: T1, T5
 **Reuses**: cabeçalho e dois segmentos legados como referência histórica, não como parser
@@ -179,7 +179,7 @@ Os caminhos de código abaixo são relativos a `pspstates_v2_src/src/pspstates_v
 
 #### T9: Validar os dois fluxos antes de restaurar
 
-- [ ] **Entregável:** decoder limitado com modo contagem usando a mesma gramática da restauração e sem escrever RAM original durante preflight.
+- [x] **Entregável:** decoder limitado com modo contagem usando a mesma gramática da restauração e sem escrever RAM original durante preflight.
 **Where**: `load_processing_data_src/fastlz_decompress.c`
 **Depends on**: None
 **Reuses**: FastLZ embarcado e limites 32/4 MiB
@@ -190,7 +190,7 @@ Os caminhos de código abaixo são relativos a `pspstates_v2_src/src/pspstates_v
 
 #### T10: Gravar estágios com I/O limitado
 
-- [ ] **Entregável:** escrita cooperativa de temporário com contagem, yield, orçamento e resultados de sync/close; ainda sem publicar slot.
+- [x] **Entregável:** escrita cooperativa de temporário com contagem, yield, orçamento e resultados de sync/close; ainda sem publicar slot.
 **Where**: `state_write.c`
 **Depends on**: T6
 **Reuses**: `WriteFile` como referência de filesystem, não truncar slot canônico
@@ -201,7 +201,7 @@ Os caminhos de código abaixo são relativos a `pspstates_v2_src/src/pspstates_v
 
 #### T11: Publicar e recuperar um slot
 
-- [ ] **Entregável:** protocolo transacional por arquivo com geração anterior recuperável; validar propriedades de rename e sincronização por volume antes de liberar overwrite.
+- [x] **Entregável:** protocolo transacional por arquivo com geração anterior recuperável; validar propriedades de rename e sincronização por volume antes de liberar overwrite.
 **Where**: `state_publish.c`
 **Depends on**: T8, T9, T10
 **Reuses**: parser/codec, gravação temporária e desenho de recuperação
@@ -212,7 +212,7 @@ Os caminhos de código abaixo são relativos a `pspstates_v2_src/src/pspstates_v
 
 #### T12: Carregar exatamente o slot solicitado
 
-- [ ] **Entregável:** preflight que abre, lê, valida e vincula o staging à geração atual, sem armar restore no caso negativo.
+- [x] **Entregável:** preflight que abre, lê, valida e vincula o staging à geração atual, sem armar restore no caso negativo.
 **Where**: `load_preflight.c`
 **Depends on**: T5, T9, T11
 **Reuses**: path, recuperação, envelope, lease e validação do codec
@@ -223,7 +223,7 @@ Os caminhos de código abaixo são relativos a `pspstates_v2_src/src/pspstates_v
 
 #### T13: Gerar e vincular os blobs ao PRX
 
-- [ ] **Entregável:** fronteira de build reprodutível que gera e incorpora as duas imagens com tamanhos reais; transferência de linker, dependências e manifesto como parte do mesmo contrato de build. Não reativar blobs legados por falha no build.
+- [x] **Entregável:** fronteira de build reprodutível que gera e incorpora as duas imagens com tamanhos reais; transferência de linker, dependências e manifesto como parte do mesmo contrato de build. Não reativar blobs legados por falha no build.
 **Where**: `Makefile`
 **Depends on**: T1, T4
 **Reuses**: subprojetos dos blobs, `build-psp.ps1`, `bin2c` no toolchain
@@ -234,7 +234,7 @@ Os caminhos de código abaixo são relativos a `pspstates_v2_src/src/pspstates_v
 
 #### T14: Limitar a saída do blob de captura
 
-- [ ] **Entregável:** codificador de captura com limite de staging, retorno explícito e sem publicar resultado em overflow.
+- [x] **Entregável:** codificador de captura com limite de staging, retorno explícito e sem publicar resultado em overflow.
 **Where**: `save_processing_data_src/fastlz_compress.c`
 **Depends on**: T4, T13
 **Reuses**: FastLZ e layout de staging do perfil
@@ -247,7 +247,7 @@ Os caminhos de código abaixo são relativos a `pspstates_v2_src/src/pspstates_v
 
 #### T15: Serializar o ciclo das operações
 
-- [ ] **Entregável:** coordenador com um pedido imutável, worker reaproveitável, geração, cancelamento e liberação em ordem inversa em todas as saídas conhecidas.
+- [x] **Entregável:** coordenador com um pedido imutável, worker reaproveitável, geração, cancelamento e liberação em ordem inversa em todas as saídas conhecidas.
 **Where**: `state_operation.c`
 **Depends on**: T3, T4, T7, T12, T14
 **Reuses**: eventos/workers e preflights aprovados
@@ -258,7 +258,7 @@ Os caminhos de código abaixo são relativos a `pspstates_v2_src/src/pspstates_v
 
 #### T16: Conectar as combinações HOME ao coordenador
 
-- [ ] **Entregável:** entrada HOME com debouncing por borda e preservação dos nove slots locais/globais, sem I/O em callback.
+- [x] **Entregável:** entrada HOME com debouncing por borda e preservação dos nove slots locais/globais, sem I/O em callback.
 **Where**: `lslibrary.c`
 **Depends on**: T15
 **Reuses**: `GetButtons` e mapeamento histórico
@@ -291,7 +291,7 @@ Os caminhos de código abaixo são relativos a `pspstates_v2_src/src/pspstates_v
 
 #### T19: Medir a janela da perda de áudio
 
-- [ ] **Entregável:** instrumentação opt-in para os comparadores A/B/C/D do design; executar roteiro e registrar traços, hipótese refutada ou hipótese ainda aberta com resultado distinguível.
+- [x] **Entregável:** instrumentação opt-in para os comparadores A/B/C/D do design; executar roteiro e registrar traços, hipótese refutada ou hipótese ainda aberta com resultado distinguível.
 **Where**: `state_diagnostics.c`
 **Depends on**: T18
 **Reuses**: coordenador, timestamps de eventos e status de I/O
@@ -313,7 +313,7 @@ Os caminhos de código abaixo são relativos a `pspstates_v2_src/src/pspstates_v
 
 #### T21: Mostrar resultado de operação no HOME
 
-- [ ] **Entregável:** feedback PT-BR orientado pelos códigos de resultado; diagnóstico permanece opcional e limitado.
+- [x] **Entregável:** feedback PT-BR orientado pelos códigos de resultado; diagnóstico permanece opcional e limitado.
 **Where**: `state_feedback.c`
 **Depends on**: T16, T19, T20
 **Reuses**: status do coordenador e dados limitados de diagnóstico
@@ -326,7 +326,7 @@ Os caminhos de código abaixo são relativos a `pspstates_v2_src/src/pspstates_v
 
 #### T22: Documentar instalação reversível sem flash
 
-- [ ] **Entregável:** guia GAME com `PLUGINS.TXT` ARK-4 nos dois volumes, `GAME.TXT` PRO-C2/LME, limites de cache, 1000, arquivos legados e como desabilitar sem perder slots.
+- [x] **Entregável:** guia GAME com `PLUGINS.TXT` ARK-4 nos dois volumes, `GAME.TXT` PRO-C2/LME, limites de cache, 1000, arquivos legados e como desabilitar sem perder slots.
 **Where**: `README.md`
 **Depends on**: T17, T21
 **Reuses**: exemplos do README atual e documentação primária do ARK-4
@@ -337,7 +337,7 @@ Os caminhos de código abaixo são relativos a `pspstates_v2_src/src/pspstates_v
 
 #### T23: Homologar a matriz e registrar a build
 
-- [ ] **Entregável:** matriz por aparelho/CFW/firmware/volume, com evidência anexada por AC, hashes e decisões de modelos adicionais; distinguir não aplicável de não testado. Registrar PPSSPP como auxiliar ou inaplicável a kernel, sem substituir hardware.
+- [x] **Entregável:** matriz por aparelho/CFW/firmware/volume, com evidência anexada por AC, hashes e decisões de modelos adicionais; distinguir não aplicável de não testado. Registrar PPSSPP como auxiliar ou inaplicável a kernel, sem substituir hardware.
 **Where**: `.specs/features/modernizacao-runtime/hardware.md`
 **Depends on**: T13, T18, T20, T22
 **Reuses**: dossiê T1, manifesto e roteiros HW-PERFIL, HW-STORAGE, HW-RUNTIME, HW-AUDIO, HW-INSTALL
