@@ -153,6 +153,7 @@ static volatile int g_last_alarm_ret = 0;
 static volatile int g_last_remount_f0 = 0;
 static volatile int g_last_remount_f1 = 0;
 static volatile int g_did_remount = 0;
+static int g_save_seq = 0;
 
 static u32 psp_now_ms_u32(void)
 {
@@ -743,8 +744,9 @@ static int ss_sysevent_cb(int ev_id, char *ev_name, void *param, int *result)
     if (ev_id == PSP_SYSEVENT_KERNEL_POWER_LOCK_PHASE1) {
         g_sysevent_phase1_seen = 1;
         if (g_arm_alarm) {
-            /* Give enough margin for compression (~3s) or decompression/teardown before wakeup edge. */
-            int wait_sec = 5;
+            /* Compression of 37 MiB takes ~3-4.5s (more on heavy scenes); give 8s margin on SAVE
+             * so the RTC wakeup edge never fires mid-suspend power-down. */
+            int wait_sec = (g_susp_mode == 1) ? 8 : 5;
             sceRtcGetCurrentTick(&cur_tick);
             sceRtcTickAddSeconds(&cur_tick, &cur_tick, wait_sec);
             g_last_alarm_ret = sceRtcSetAlarmTick(&cur_tick);
@@ -865,13 +867,13 @@ static void persist_after_save_resume(void)
     }
 
     snprintf(line, sizeof(line),
-             "save_ok slot=%c pub=%d seg0=%u seg1=%u total=%u comp_ms=%u sleep_ms=%u write_ms=%u\n",
-             g_active_slot, (int)pst,
-             (unsigned)g_save_seg0_comp, (unsigned)g_save_seg1_comp,
+             "s#%d ok p=%d t=%u c=%u sl=%u w=%u a=0x%X\n",
+             g_save_seq, (int)pst,
              (unsigned)total_len,
              (unsigned)g_t_comp_ms,
              (unsigned)(g_t_resume_ms - g_t_req_ms),
-             (unsigned)(t_w1 - t_w0));
+             (unsigned)(t_w1 - t_w0),
+             (unsigned)g_last_alarm_ret);
     ss_log_line(line);
 }
 
@@ -1066,35 +1068,15 @@ static int ss_worker_thread(SceSize args, void *argp)
                         ss_log_line("save=err reason=HOOK_CONFLICT\n");
                         (void)ss_op_finish(&g_op, req.generation, -3);
                     } else {
-                        volatile SsSaveMailbox *mb = (volatile SsSaveMailbox *)SS_VRAM_MAILBOX_ADDR;
-                        void (*entry)(void) = (void (*)(void))SS_VRAM_BLOB_ADDR;
-                        ss_log_line("save_pre_selftest\n");
-                        memset(g_stage_buf, 0, 8192);
-                        mb->out_buf = (u32)(g_stage_buf + SS_ENV_HEADER_SIZE);
-                        mb->out_cap = 4096U;
-                        mb->seg0_src = (u32)g_stage_buf;
-                        mb->seg0_len = 2048U;
-                        mb->seg1_src = (u32)(g_stage_buf + 2048U);
-                        mb->seg1_len = 1024U;
-                        memcpy((void *)SS_VRAM_BLOB_ADDR, ss_save_blob, size_ss_save_blob);
-                        ss_log_line("selftest_copied\n");
-                        ClearCaches();
-                        ss_log_line("selftest_exec\n");
-                        entry();
-                        ClearCaches();
-                        snprintf(line, sizeof(line), "save_selftest st=%u c0=%u c1=%u\n",
-                                 (unsigned)mb->status, (unsigned)mb->seg0_comp, (unsigned)mb->seg1_comp);
-                        ss_log_line(line);
-
+                        g_save_seq++;
                         g_sysevent_phase1_seen = 0;
                         g_last_sysevent_id = 0;
                         g_arm_alarm = 1;
                         g_t_req_ms = psp_now_ms_u32();
                         (void)ss_op_advance(&g_op, req.generation, SS_OP_CAPTURE);
-                        ss_log_line("save_req\n");
                         {
                             int req_ret = scePowerRequestSuspend();
-                            snprintf(line, sizeof(line), "save_req_ret=0x%X\n", (unsigned)req_ret);
+                            snprintf(line, sizeof(line), "s#%d r=0x%X\n", g_save_seq, (unsigned)req_ret);
                             ss_log_line(line);
                             if (req_ret < 0) {
                                 disarm_suspend_stub();
