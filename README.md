@@ -1,4 +1,4 @@
-# PspStates-Experiment (Fork Privado)
+# ShadowStates (Fork Privado de PspStates-Experiment)
 
 Fork privado de desenvolvimento e modernização do **PspStates Experiment**, plugin de *save states* em nível de kernel para jogos e homebrews nativos de **PlayStation Portable (PSP)** com memória estendida (PSP-2000, PSP-3000 e PSP Go).
 
@@ -88,7 +88,13 @@ cd pspstates_v2_src/src/pspstates_v2_src && make
 cd pspstates_v2_src/src/umdcache_src && make
 ```
 
-> **Ambiente Windows:** recomenda-se compilar via container Docker `pspdev/pspdev` (mesmo padrão usado em outros projetos PSP).
+> **Ambiente Windows (Docker `pspdev/pspdev`):**
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/build-psp.ps1
+powershell -ExecutionPolicy Bypass -File scripts/build-psp.ps1 -IncludeBlobs -IncludeUmdCache
+powershell -ExecutionPolicy Bypass -File scripts/build-psp.ps1 -Clean
+```
+> Também disponível via [`Dockerfile.psp`](./Dockerfile.psp).
 
 ---
 
@@ -132,7 +138,7 @@ ms0:/seplugins/pspstates.prx 1
 
 ```bash
 git remote -v
-# origin    https://github.com/GBShadow/PspStates-Experiment.git (privado)
+# origin    https://github.com/GBShadow/ShadowStates.git (privado)
 # upstream  https://github.com/PSP-Archive/PspStates-Experiment.git (público)
 
 git fetch upstream

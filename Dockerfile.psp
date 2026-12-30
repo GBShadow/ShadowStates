@@ -1,0 +1,9 @@
+# Ambiente reproduzivel de build PSP para ShadowStates
+# Uso:
+#   docker build -f Dockerfile.psp -t shadowstates-pspdev .
+#   docker run --rm -v "${PWD}:/workspace" -w /workspace/pspstates_v2_src/src/pspstates_v2_src shadowstates-pspdev make
+FROM pspdev/pspdev:latest
+
+WORKDIR /workspace/pspstates_v2_src/src/pspstates_v2_src
+
+CMD ["make"]

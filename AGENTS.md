@@ -1,13 +1,13 @@
-# Pspstates Experiment — Guia para Agentes de IA
+# ShadowStates — Guia para Agentes de IA
 
 Repositório configurado com persistência e governança do agent-memory (stack: `generic`).
 
 ## 🛠️ Stack & Tecnologias
 
-- **Linguagem & Runtime:** [Definir linguagem e versão]
-- **Framework Principal:** [Definir framework]
-- **Gerenciador de Pacotes:** [Definir: pnpm / npm / pip / poetry / dotnet / cargo]
-- **Banco de Dados / Persistência:** [Definir tecnologia de dados]
+- **Linguagem & Runtime:** C (MIPS Allegrex / EABI), Assembly MIPS, PSP Kernel Plugin PRX (`USE_KERNEL_LIBC = 1`, `USE_KERNEL_LIBS = 1`, `BUILD_PRX = 1`)
+- **Framework Principal:** PSPSDK (`psp-config --pspsdk-path`), `pspkernel`, `pspsystemctrl_kernel`, `psppower`, `psprtc`
+- **Build System:** GNU Make + Docker `pspdev/pspdev:latest` (`Dockerfile.psp`, `scripts/build-psp.ps1`)
+- **Compressão:** FastLZ (MIT, embarcado em `save_processing_data_src` e `load_processing_data_src`)
 - **Testes:** [Definir framework de testes]
 
 ## 🚀 Comandos Operacionais
