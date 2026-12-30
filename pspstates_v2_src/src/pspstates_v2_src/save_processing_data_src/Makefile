@@ -1,18 +1,26 @@
-PSPDEV=$(shell psp-config --pspsdk-path)
-INCLUDES=-I $(PSPDEV)/include
+PSPSDK := $(shell psp-config --pspsdk-path)
+INCLUDES := -I$(PSPSDK)/include
+CC := psp-gcc
+AS := psp-as
+LD := psp-ld
+STRIP := psp-strip
+OBJCOPY := psp-objcopy
+BIN2C := bin2c
 
-all:	a.bin
+.PHONY: all clean
 
-a.bin: 
-	C:/pspsdk/bin/psp-gcc $(INCLUDES) -W -Wall -G0 -O3 -fno-pic -mno-abicalls -w -S main.c -o main.s
-	C:/pspsdk/bin/psp-gcc $(INCLUDES) -W -Wall -G0 -O3 -fno-pic -mno-abicalls -w -S fastlz_compress.c -o fastlz.s
-	C:/pspsdk/bin/psp-as fastlz.s -o fastlz.o
-	C:/pspsdk/bin/psp-as main.s -o main.o
-	C:/pspsdk/bin/psp-ld -T linkfile.l main.o fastlz.o -o main.elf
-	C:/pspsdk/bin/psp-strip -s main.elf
-	C:/pspsdk/bin/psp-objcopy -O binary main.elf save_processing_data.bin
-	C:/pspsdk/bin/bin2c save_processing_data.bin save_processing_data.c save_processing_data
+all: save_processing_data.c
+
+save_processing_data.c: main.c fastlz_compress.c linkfile.l
+	$(CC) $(INCLUDES) -W -Wall -G0 -O3 -fno-pic -mno-abicalls -w -S main.c -o main.s
+	$(CC) $(INCLUDES) -W -Wall -G0 -O3 -fno-pic -mno-abicalls -w -S fastlz_compress.c -o fastlz.s
+	$(AS) fastlz.s -o fastlz.o
+	$(AS) main.s -o main.o
+	$(LD) -T linkfile.l main.o fastlz.o -o main.elf
+	$(STRIP) -s main.elf
+	$(OBJCOPY) -O binary main.elf save_processing_data.bin
+	$(BIN2C) save_processing_data.bin save_processing_data.c save_processing_data
 
 clean:
-	rm -rf *~ *.o *.elf *.bin *.bin
+	rm -rf *~ *.o *.s *.elf *.bin save_processing_data.c
 
