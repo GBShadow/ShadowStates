@@ -10,7 +10,7 @@
 
 | Ambiente | PSP-2000 (`ms0:`) | PSP-3000 (`ms0:`) | PSP Go (`ef0:` / `ms0:`) |
 | --- | --- | --- | --- |
-| `6.60` / ARK-4 | `PENDENTE` (`HW-PERFIL`) | **`T17 PASS`** (`model=8`, `devkit=0x06060010`, `se_ver=0x00000004`, `argp=ms0:/`, `part.9` 24 MiB livre, `hook.impose=ok` sem offset fixo, `home_edge` R+u/L+l OK); `T18`/`T20` pendentes | `PENDENTE` (`HW-PERFIL`) |
+| `6.60` / ARK-4 | `PENDENTE` (`HW-PERFIL`) | **`T17 PASS` + `T18 Stage-1 PASS`** (`model=8`, `part.9` 24 MiB lease em `0x8A000000`, `SAVESTATE` FAT32 `SHSTV1` save 361 ms / overwrite transacional 60 ms, `SLOT_NOT_FOUND` OK, `sysevent 0x400000` OK); `T18 Stage-2` (suspend/restore RAM real) e `T20` (áudio A/B/C/D) pendentes | `PENDENTE` (`HW-PERFIL`) |
 | `6.61` / ARK-4 | `PENDENTE` (`HW-PERFIL`) | `PENDENTE` (`HW-PERFIL`) | `PENDENTE` (`HW-PERFIL`) |
 | `6.60` / PRO-C2 | `PENDENTE` (`HW-PERFIL`) | `PENDENTE` (`HW-PERFIL`) | `PENDENTE` (`HW-PERFIL`) |
 | `6.61` / PRO-C2 | `PENDENTE` (`HW-PERFIL`) | `PENDENTE` (`HW-PERFIL`) | `PENDENTE` (`HW-PERFIL`) |
