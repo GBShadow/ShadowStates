@@ -1,6 +1,6 @@
 # Manifesto de Build — ShadowStates
 
-- **Commit base:** `104fcf0`
+- **Commit base:** `4ece543`
 - **Docker daemon:** `'29.10.2'`
 - **Imagem Docker:** `template parsing error: template: :1: unclosed action`
 - **Toolchain MIPS:** `psp-gcc (GCC) 15.2.0`

@@ -1,4 +1,4 @@
-# 🧭 Índice de Conhecimento e Governança — PspStates-Experiment
+# 🧭 Índice de Conhecimento e Governança — ShadowStates
 
 Este documento é o catálogo central de governança, arquitetura e histórico deste repositório.
 Qualquer desenvolvedor ou agente de IA que trabalhar neste projeto deve consultar e alimentar as tabelas abaixo.
@@ -39,6 +39,7 @@ Qualquer desenvolvedor ou agente de IA que trabalhar neste projeto deve consulta
 
 | ID | Título | Severidade | Status | Arquivo |
 | :--- | :--- | :--- | :--- | :--- |
+| `DEB-TEC-001` | [Build do PRX v2 não comprova regeneração dos blobs](./debitos-tecnicos/DEB-TEC-001-build-blobs-v2.md) | **alta** | `resolvido` | `DEB-TEC-001-build-blobs-v2.md` |
 
 ---
 
