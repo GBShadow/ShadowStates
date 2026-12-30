@@ -105,11 +105,19 @@ local groups = {
         includes = { src_dir },
         defines = { "SHADOWSTATES_HOST_TEST=1" },
     },
+    osd = {
+        sources = {
+            src_dir .. "/osd_ui.c",
+            "tests/host/test_osd.c",
+        },
+        includes = { src_dir },
+        defines = { "SHADOWSTATES_HOST_TEST=1" },
+    },
 }
 
 if not group or not groups[group] then
     io.stderr:write("Usage: luajit scripts/test-shadowstates.lua <group>\n")
-    io.stderr:write("Available groups: profile, hooks, memory, path, capacity, storage, format, storage_io, load_preflight, codec, runtime\n")
+    io.stderr:write("Available groups: profile, hooks, memory, path, capacity, storage, format, storage_io, load_preflight, codec, runtime, osd\n")
     os.exit(2)
 end
 

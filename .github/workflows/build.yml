@@ -1,0 +1,92 @@
+name: Build and Test
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test-host:
+    name: Host Unit Tests (C99 / LuaJIT)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Install LuaJIT
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends luajit
+
+      - name: Run host test suite
+        run: |
+          set -euo pipefail
+          for g in profile hooks memory path capacity storage format storage_io load_preflight codec runtime osd; do
+            luajit scripts/test-shadowstates.lua "$g"
+          done
+
+      - name: Check docs index drift
+        run: python3 scripts/sync_docs.py --check
+
+  build-psp:
+    name: Build PRX (blobs + pspstates.prx)
+    needs: test-host
+    runs-on: ubuntu-latest
+    env:
+      PSPDEV_IMAGE: pspdev/pspdev@sha256:197b0f4e483ad9d1a24cf43a1656d2bd19ab372666421d181c37d2b5fbb0b945
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Build blobs and pspstates.prx in pspdev container
+        run: |
+          mkdir -p dist
+          docker run --rm -v "${{ github.workspace }}:/workspace" -w /workspace "$PSPDEV_IMAGE" sh -eu -c '
+            make -C pspstates_v2_src/src/pspstates_v2_src/ss_blobs clean
+            make -C pspstates_v2_src/src/pspstates_v2_src/ss_blobs all
+            make -C pspstates_v2_src/src/pspstates_v2_src clean
+            make -C pspstates_v2_src/src/pspstates_v2_src
+          '
+          cp pspstates_v2_src/src/pspstates_v2_src/pspstates.prx dist/pspstates.prx
+          cp README.md dist/README.md
+          cp README.en.md dist/README.en.md
+          cp docs/INSTALACAO-GAME.md dist/INSTALACAO-GAME.md
+          (cd dist && sha256sum pspstates.prx README.md README.en.md INSTALACAO-GAME.md > SHA256SUMS.txt)
+          cat dist/SHA256SUMS.txt
+
+      - name: Upload PRX build artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: pspstates-prx
+          path: dist/
+          if-no-files-found: error
+
+  release:
+    name: Publish GitHub Release
+    needs: build-psp
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download PRX build artifact
+        uses: actions/download-artifact@v8
+        with:
+          name: pspstates-prx
+          path: dist/
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v3
+        with:
+          generate_release_notes: true
+          prerelease: false
+          files: |
+            dist/pspstates.prx
+            dist/README.md
+            dist/README.en.md
+            dist/INSTALACAO-GAME.md
+            dist/SHA256SUMS.txt

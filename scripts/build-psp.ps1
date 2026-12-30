@@ -19,15 +19,14 @@ $Target = if ($Clean) { "clean" } else { "" }
 $PluginDir = "pspstates_v2_src/src/pspstates_v2_src"
 
 if ($IncludeBlobs) {
-    foreach ($blobDir in @("$PluginDir/save_processing_data_src", "$PluginDir/load_processing_data_src")) {
-        Write-Host ">> Buildando blob $blobDir via Docker ($Image)..." -ForegroundColor Cyan
-        if ($Target) {
-            docker run --rm -v "${RepoRoot}:/workspace" -w "/workspace/$blobDir" $Image make $Target
-        } else {
-            docker run --rm -v "${RepoRoot}:/workspace" -w "/workspace/$blobDir" $Image make
-        }
-        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    $blobDir = "$PluginDir/ss_blobs"
+    Write-Host ">> Buildando blobs $blobDir via Docker ($Image)..." -ForegroundColor Cyan
+    if ($Target) {
+        docker run --rm -v "${RepoRoot}:/workspace" -w "/workspace/$blobDir" $Image make $Target
+    } else {
+        docker run --rm -v "${RepoRoot}:/workspace" -w "/workspace/$blobDir" $Image make clean all
     }
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 }
 
 Write-Host ">> Compilando ShadowStates ($PluginDir) via Docker ($Image)..." -ForegroundColor Cyan

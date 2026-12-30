@@ -1,0 +1,115 @@
+name: Bug Report / Relatar Bug
+description: Report a bug, crash, freeze, OSD glitch, or CFW incompatibility / Relate um bug, crash, travamento ou incompatibilidade
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Obrigado por ajudar a testar o **ShadowStates (`pspstates.prx`)**!
+        Preencha o máximo de detalhes abaixo. / *Thank you for helping test ShadowStates!*
+
+  - type: dropdown
+    id: psp_model
+    attributes:
+      label: Modelo do PSP / PSP model
+      options:
+        - PSP-1000 (Fat)
+        - PSP-2000 (Slim)
+        - PSP-3000 (Brite)
+        - PSP-E1000 (Street)
+        - PSP Go (N1000)
+        - Outro / Other
+    validations:
+      required: true
+
+  - type: input
+    id: firmware_cfw
+    attributes:
+      label: Firmware e CFW / Firmware & CFW version
+      placeholder: "Ex.: 6.61 ARK-4 cIPL, 6.60 PRO-C2, 6.61 LME"
+    validations:
+      required: true
+
+  - type: input
+    id: iso_driver
+    attributes:
+      label: Driver ISO e plugins de cache / ISO driver & cache settings
+      placeholder: "Ex.: Inferno (infernocache:lru on), NP9660, M33, UMD físico"
+    validations:
+      required: false
+
+  - type: input
+    id: storage
+    attributes:
+      label: Cartão / mídia / Storage media
+      placeholder: "Ex.: FAT32 32 GB (ms0:), armazenamento interno (ef0:)"
+    validations:
+      required: true
+
+  - type: input
+    id: plugin_version
+    attributes:
+      label: Versão / hash do PRX / PRX release or SHA-256
+      placeholder: "Ex.: v2.0.0-ss1 ou SHA-256 do SHA256SUMS.txt"
+    validations:
+      required: true
+
+  - type: input
+    id: game_id
+    attributes:
+      label: ID / tipo do jogo / Game ID & type
+      placeholder: "Ex.: ULJM05479 (ISO), NPJH50588 (ISO), homebrew EBOOT"
+    validations:
+      required: false
+
+  - type: dropdown
+    id: operation
+    attributes:
+      label: Operação / Operation
+      options:
+        - Save local (R + slot)
+        - Load local (L + slot)
+        - Save global (SELECT + R + slot)
+        - Load global (SELECT + L + slot)
+        - Apagar slot (L + R + slot)
+        - OSD / menu HOME
+        - Outro / Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: plugins_config
+    attributes:
+      label: Linha exata de PLUGINS.TXT / GAME.TXT (e outros plugins ativos)
+      placeholder: "game, ms0:/seplugins/pspstates.prx, on"
+      render: text
+    validations:
+      required: false
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Passos para reproduzir / Steps to reproduce
+      placeholder: |
+        1. ...
+        2. ...
+        3. ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected_vs_actual
+    attributes:
+      label: Comportamento esperado vs. ocorrido / Expected vs. actual behavior
+    validations:
+      required: true
+
+  - type: textarea
+    id: debug_log
+    attributes:
+      label: Log de execução (opcional) / Runtime log (optional)
+      description: Cole o conteúdo sanitizado de `ms0:/seplugins/shadowstates.log` (ou `ef0:/seplugins/shadowstates.log`). Não anexe dumps de RAM ou ISOs.
+      render: text
+    validations:
+      required: false
