@@ -15,6 +15,9 @@
 #include <stdio.h>
 
 // define
+#ifndef PSP_MODEL_SLIM_AND_LITE
+#define PSP_MODEL_SLIM_AND_LITE 1
+#endif
 #define MAKE_STUB(a, f) _sw(0x08000000 | (((u32)(f) & 0x0FFFFFFC) >> 2), a); _sw(0, a + 4);
 
 // event_id
@@ -35,7 +38,7 @@ int sceCtrlReadBufferPositiveHijackFunc(SceCtrlData *pad_data, int count);
 int CtrlFuncLauncher(void);
 
 // main.c
-int OnModuleStart(SceModule2 *module);
+int OnModuleStart(SceModule *module);
 int module_start(SceSize args, void *argp);
 int module_stop(SceSize args, void *argp);
 

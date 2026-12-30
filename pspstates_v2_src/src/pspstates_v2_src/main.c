@@ -8,8 +8,8 @@
 PSP_MODULE_INFO("pspSleepMode_test", PSP_MODULE_KERNEL | PSP_MODULE_SINGLE_LOAD | PSP_MODULE_SINGLE_START, 1, 1);
 
 // extras.S
-u32 power_jump_addr;		// 0x0D90
-u32 ctrl_jump_addr[10];		// 0x0DEC
+extern u32 power_jump_addr;		// 0x0D90
+extern u32 ctrl_jump_addr[10];		// 0x0DEC
 
 // global
 char umdid[10];				// 0x2F9C
@@ -25,7 +25,7 @@ extern int is_running;				// 0x2FA8
 extern PspSysEventHandler events;	// 0x2EF0
 
 // sub_0000076C
-int OnModuleStart(SceModule2 *module)
+int OnModuleStart(SceModule *module)
 {
 	int i, n;
 	SceUID fd, memid;
@@ -103,7 +103,7 @@ int OnModuleStart(SceModule2 *module)
 int module_start(SceSize args, void *argp)
 {
 	SceUID thid;
-	SceModule2 *power_module;
+	SceModule *power_module;
 
 	if(sceKernelGetModel() != PSP_MODEL_SLIM_AND_LITE || sceKernelInitKeyConfig() != PSP_INIT_KEYCONFIG_GAME)
 		return 1;

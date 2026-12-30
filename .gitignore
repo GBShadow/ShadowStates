@@ -1,0 +1,7 @@
+# Build artifacts
+*.o
+*.elf
+*.d
+exports.c
+pspstates_v2_src/src/pspstates_v2_src/pspstates.prx
+pspstates_v2_src/src/umdcache_src/umdcache.prx
