@@ -44,8 +44,9 @@ int ss_mem_ranges_overlap(SsMemRange a, SsMemRange b)
 
 int ss_mem_model_is_candidate(int hw_model)
 {
-    /* PSP-2000 (1), PSP-3000 (2), PSP Go (4). PSP-1000 (0) and unknown/E1000 are refused. */
-    return (hw_model == 1) || (hw_model == 2) || (hw_model == 4);
+    /* PSP-2000 (1), PSP-3000 (2 / 09g TA-095 returns 8), PSP Go (4).
+     * PSP-1000 (0) and unknown/E1000 remain refused until hardware evidence exists. */
+    return (hw_model == 1) || (hw_model == 2) || (hw_model == 4) || (hw_model == 8);
 }
 
 void ss_mem_lease_init(SsMemoryLease *lease)

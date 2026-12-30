@@ -10,7 +10,7 @@
 
 | Ambiente | PSP-2000 (`ms0:`) | PSP-3000 (`ms0:`) | PSP Go (`ef0:` / `ms0:`) |
 | --- | --- | --- | --- |
-| `6.60` / ARK-4 | `PENDENTE` (`HW-PERFIL`) | `PENDENTE` (`HW-PERFIL`) | `PENDENTE` (`HW-PERFIL`) |
+| `6.60` / ARK-4 | `PENDENTE` (`HW-PERFIL`) | **`T17 PASS`** (`model=8`, `devkit=0x06060010`, `se_ver=0x00000004`, `argp=ms0:/`, `part.9` 24 MiB livre, `hook.impose=ok` sem offset fixo, `home_edge` R+u/L+l OK); `T18`/`T20` pendentes | `PENDENTE` (`HW-PERFIL`) |
 | `6.61` / ARK-4 | `PENDENTE` (`HW-PERFIL`) | `PENDENTE` (`HW-PERFIL`) | `PENDENTE` (`HW-PERFIL`) |
 | `6.60` / PRO-C2 | `PENDENTE` (`HW-PERFIL`) | `PENDENTE` (`HW-PERFIL`) | `PENDENTE` (`HW-PERFIL`) |
 | `6.61` / PRO-C2 | `PENDENTE` (`HW-PERFIL`) | `PENDENTE` (`HW-PERFIL`) | `PENDENTE` (`HW-PERFIL`) |

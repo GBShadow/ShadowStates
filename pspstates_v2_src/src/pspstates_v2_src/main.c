@@ -100,63 +100,17 @@ int OnModuleStart(SceModule *module)
 }
 
 // module_start
+int ss_hw_gate_start(SceSize args, void *argp);
+int ss_hw_gate_stop(SceSize args, void *argp);
+
 int module_start(SceSize args, void *argp)
 {
-	SceUID thid;
-	SceModule *power_module;
-
-	if(sceKernelGetModel() != PSP_MODEL_SLIM_AND_LITE || sceKernelInitKeyConfig() != PSP_INIT_KEYCONFIG_GAME)
-		return 1;
-
-	thid = sceKernelCreateThread("InOutThread", InOutThread, 16, 0x5000, 0, NULL);
-
-	if(thid < 0)
-		return thid;
-
-	sema_ctrl_id = sceKernelCreateSema("SemaController", 0, 0, 1, NULL);
-
-	if(sema_ctrl_id < 0)
-		return sema_ctrl_id;
-
-	second_sema_id = sceKernelCreateSema("SecondarySema", 0, 0, 1, NULL);
-
-	if(second_sema_id < 0)
-		return second_sema_id;
-
-	sceKernelStartThread(thid, 0, NULL);
-
-	load_thid = sceKernelCreateThread("load_thread", load_thread, 16, 0x1000, 0, NULL);
-
-	if(load_thid < 0)
-		return load_thid;
-
-	sceKernelStartThread(load_thid, 0, NULL);
-
-	sceKernelRegisterSysEventHandler(&events);
-
-	previous = sctrlHENSetStartModuleHandler(OnModuleStart);
-
-	power_module = sceKernelFindModuleByName("scePower_Service");
-
-	power_jump_addr = power_module->text_addr + 0x25A8;
-
-	restore_data[0] = _lw(power_module->text_addr + 0x25A0);
-	restore_data[1] = _lw(power_module->text_addr + 0x25A4);
-
-	power_addr = power_module->text_addr + 0x25A0;
-
-	ClearCaches();
-	return 0;
+	return ss_hw_gate_start(args, argp);
 }
 
 // module_stop
 int module_stop(SceSize args, void *argp)
 {
-	is_running = 1;
-
-	sceKernelSignalSema(sema_ctrl_id, 1);
-	sceKernelDelayThread(50000);
-
-	return 0;
+	return ss_hw_gate_stop(args, argp);
 }
 

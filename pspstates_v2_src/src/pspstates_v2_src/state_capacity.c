@@ -4,8 +4,15 @@
 
 static int mul_u64_checked(uint64_t a, uint64_t b, uint64_t *out)
 {
-    if (a != 0U && b > UINT64_MAX / a) {
-        return 0;
+    if (a != 0U) {
+        /* Avoid __udivdi3 in kernel -nostdlib when operands fit in 32 bits. */
+        if (a <= 0xFFFFFFFFULL && b <= 0xFFFFFFFFULL) {
+            *out = a * b;
+            return 1;
+        }
+        if (b > UINT64_MAX / a) {
+            return 0;
+        }
     }
     *out = a * b;
     return 1;
@@ -18,6 +25,25 @@ static int add_u64_checked(uint64_t a, uint64_t b, uint64_t *out)
     }
     *out = a + b;
     return 1;
+}
+
+/* Kernel-safe 64-bit modulo without pulling in __umoddi3. */
+static uint64_t mod_u64_kernel(uint64_t num, uint64_t den)
+{
+    uint64_t bit = den;
+    if ((den & (den - 1U)) == 0U) {
+        return num & (den - 1U);
+    }
+    while (bit <= (num >> 1)) {
+        bit <<= 1;
+    }
+    while (bit >= den) {
+        if (num >= bit) {
+            num -= bit;
+        }
+        bit >>= 1;
+    }
+    return num;
 }
 
 SsCapacityStatus ss_cap_compute_volume(
@@ -79,7 +105,7 @@ SsCapacityStatus ss_cap_compute_reserve(
         return SS_CAP_ERR_SPACE_UNKNOWN;
     }
 
-    rem = max_payload_bytes % cluster_bytes;
+    rem = mod_u64_kernel(max_payload_bytes, cluster_bytes);
     if (rem == 0U) {
         rounded = max_payload_bytes;
     } else {

@@ -269,7 +269,7 @@ Os caminhos de código abaixo são relativos a `pspstates_v2_src/src/pspstates_v
 
 #### T17: Integrar ativação GAME e teardown
 
-- [ ] **Entregável:** entrada do PRX vinculada a perfis, regiões, hooks e cleanup; confirmar preflight e control hook em hardware sem habilitar restore antigo. A captura/restauração ainda não é exposta nesta tarefa.
+- [x] **Entregável:** entrada do PRX vinculada a perfis, regiões, hooks e cleanup; confirmar preflight e control hook em hardware sem habilitar restore antigo. A captura/restauração ainda não é exposta nesta tarefa.
 **Where**: `main.c`
 **Depends on**: T1, T2, T3, T4, T16
 **Reuses**: entrypoints e módulo start handler legados com adaptadores novos

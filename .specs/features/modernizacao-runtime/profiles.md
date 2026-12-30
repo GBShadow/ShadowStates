@@ -12,7 +12,7 @@
 
 | Perfil candidato | Firmware | CFW | Distribuição pública | APIs de identidade | Dois alvos de hook | ABI de retorno | Estado T1 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `660-ark4` | `6.60` (`0x06060010`) | ARK-4 | Disponível no histórico do projeto; README recomenda 6.61 e repo está arquivado (`PSP-Archive/ARK-4`) | Confirmadas em API pública (`systemctrl`) | Pendente (`HW-PERFIL`) | Pendente (`HW-PERFIL`) | **PENDENTE (hardware)** |
+| `660-ark4` | `6.60` (`0x06060010`) | ARK-4 (`0x00000004`) | Confirmada em hardware real PSP-3000 (`model=8`) | Confirmadas em hardware (`argp=ms0:/seplugins/ss_probe.prx`, `sctrlHENFindFunction` OK) | `sceImpose_Driver`: `j sceCtrlPeekBufferPositive` único (`j_count=1`, `j_off=0x9348`, `target_j=0x0A039C78`); `scePowerRequestSuspend` resolvido em `0x880EC7DC` | Pendente (`HW-RUNTIME`) | **ALVO IMPOSE CONFIRMADO (sem offset fixo)** |
 | `661-ark4` | `6.61` (`0x06060110`) | ARK-4 | Confirmada em releases `PSP-Archive/ARK-4` | Confirmadas em API pública (`systemctrl`) | Pendente (`HW-PERFIL`) | Pendente (`HW-PERFIL`) | **PENDENTE (hardware)** |
 | `660-proc2` | `6.60` (`0x06060010`) | PRO-C2 | Confirmada em arquivo histórico (`Coldbird/procfw` / `PSP-Archive`) | Confirmadas em API pública (`systemctrl`) | Pendente (`HW-PERFIL`) | Pendente (`HW-PERFIL`) | **PENDENTE (hardware)** |
 | `661-proc2` | `6.61` (`0x06060110`) | PRO-C2 | Confirmada em arquivo histórico (`PSP-Archive` / forks 6.61) | Confirmadas em API pública (`systemctrl`) | Pendente (`HW-PERFIL`) | Pendente (`HW-PERFIL`) | **PENDENTE (hardware)** |
