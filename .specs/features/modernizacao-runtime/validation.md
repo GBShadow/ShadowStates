@@ -53,6 +53,6 @@ Executado em diretórios temporários descartados ao final, sem `git stash` e se
 
 ## 4. Pendências abertas (bloqueadas por PSP real)
 
-- **T17 (`main.c`)**, **T18 (`utils.c` suspend/resume)**, **T20 (correção causal de áudio)**: não ativadas no kernel sem `HW-PERFIL`, `HW-RUNTIME` e medição A/B/C/D em hardware (`HW-AUDIO`).
-- **T23 (`hardware.md`)**: todas as células `6.60/6.61 × ARK-4/PRO-C2/LME × PSP-2000/3000/Go` permanecem `PENDENTE`.
-- **DEB-TEC-001**: Makefiles dos blobs foram tornados portáteis em T13 (`818808d`); fechamento definitivo com regeneração automática integrada ao link do PRX depende da integração final em T17/T18.
+- **T17 (`hw_game_gate.c` / `main.c`) e T18 (suspend/resume 36 MiB em `part.9` `0x8B7E0000` + re-bind `flash1:` em RAM + alarme RTC `+5s/+4s`):** **`PASS` ao vivo no PSP-3000 (`model=8`, `devkit=0x06060010`, ARK-4 `0x00000004`, `infernocache:lru on`)** — save `8.510.616 B`, `SHA256_MATCH=True`, load OK (`resume_ms=1683`, `remount=1 f1=0x0`), configs XMB intactas e áudio normal pós-resume.
+- **T20 (estresse de 30 saves de áudio × mídia rápida/lenta)** e demais células de hardware (`PSP-2000`, `PSP Go`/`ef0:`, `PRO-C2`, `LME`, `6.61` real): permanecem **`PENDENTE`** em [hardware.md](hardware.md).
+- **DEB-TEC-001:** resolvido com `ss_blobs/` compilados via `bin2c` e incluídos diretamente em `hw_game_gate.c`.

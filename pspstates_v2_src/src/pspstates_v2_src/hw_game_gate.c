@@ -99,6 +99,10 @@ static volatile int g_active_global = 0;
 static volatile char g_active_slot = 0;
 static volatile uint32_t g_active_gen = 0;
 static volatile int g_stop_worker = 0;
+static volatile int g_last_alarm_ret = 0;
+static volatile int g_last_remount_f0 = 0;
+static volatile int g_last_remount_f1 = 0;
+static volatile int g_did_remount = 0;
 
 static void ss_log_line(const char *msg)
 {
@@ -391,9 +395,11 @@ static int ss_sysevent_cb(int ev_id, char *ev_name, void *param, int *result)
 
     if (ev_id == PSP_SYSEVENT_KERNEL_POWER_LOCK_PHASE1) {
         if (g_arm_alarm) {
+            /* Give enough margin for compression (~3s) or decompression (~1s) before wakeup edge. */
+            int wait_sec = (g_susp_mode == 1) ? 5 : 4;
             sceRtcGetCurrentTick(&cur_tick);
-            sceRtcTickAddSeconds(&cur_tick, &cur_tick, 2);
-            sceRtcSetAlarmTick(&cur_tick);
+            sceRtcTickAddSeconds(&cur_tick, &cur_tick, wait_sec);
+            g_last_alarm_ret = sceRtcSetAlarmTick(&cur_tick);
             g_arm_alarm = 0;
         }
     } else if (ev_id == PSP_SYSEVENT_RESUME_COMPLETED) {
@@ -401,6 +407,24 @@ static int ss_sysevent_cb(int ev_id, char *ev_name, void *param, int *result)
             g_t_resume_ms = psp_now_ms_u32();
             disarm_suspend_stub();
             sceRtcSetAlarmTick(NULL);
+
+            /* On LOAD resume, re-bind existing in-RAM lflash/flashfat drivers (zero flash writes)
+             * so stale pre-snapshot driver state cannot trigger XMB registry reset on exit. */
+            if (g_stage_buf != NULL && *(volatile u32 *)(g_stage_buf + 8U) == 0xFFFFFFFFU) {
+                PspIoDrv *lflash = sctrlHENFindDriver("lflash");
+                PspIoDrv *flashfat = sctrlHENFindDriver("flashfat");
+                if (lflash != NULL && flashfat != NULL) {
+                    (void)sceIoUnassign("flash0:");
+                    (void)sceIoUnassign("flash1:");
+                    (void)sceIoDelDrv("lflash");
+                    (void)sceIoDelDrv("flashfat");
+                    (void)sceIoAddDrv(lflash);
+                    (void)sceIoAddDrv(flashfat);
+                    g_last_remount_f0 = sceIoAssign("flash0:", "lflash0:0,0", "flashfat0:", IOASSIGN_RDONLY, NULL, 0);
+                    g_last_remount_f1 = sceIoAssign("flash1:", "lflash0:0,1", "flashfat1:", IOASSIGN_RDWR, NULL, 0);
+                    g_did_remount = 1;
+                }
+            }
             g_resume_ready = 1;
         }
     }
@@ -498,8 +522,12 @@ static int ss_worker_thread(SceSize args, void *argp)
 
             if (marker == 0xFFFFFFFFU) {
                 *(volatile u32 *)(g_stage_buf + 8U) = 0U;
-                snprintf(line, sizeof(line), "load_ok slot=%c resume_ms=%u\n",
-                         g_active_slot, (unsigned)(g_t_resume_ms - g_t_req_ms));
+                snprintf(line, sizeof(line),
+                         "load_ok slot=%c resume_ms=%u alarm=0x%X remount=%d f0=0x%X f1=0x%X\n",
+                         g_active_slot, (unsigned)(g_t_resume_ms - g_t_req_ms),
+                         (unsigned)g_last_alarm_ret, (int)g_did_remount,
+                         (unsigned)g_last_remount_f0, (unsigned)g_last_remount_f1);
+                g_did_remount = 0;
                 ss_log_line(line);
             } else {
                 persist_after_save_resume();

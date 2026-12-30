@@ -280,7 +280,7 @@ Os caminhos de código abaixo são relativos a `pspstates_v2_src/src/pspstates_v
 
 #### T18: Integrar captura, restauração e retomada
 
-- [ ] **Entregável:** adaptador de suspend/resume com end-to-end seguro: arma apenas após preflight, restabelece contexto confirmado, distingue sleep normal e publica só após resume. Normalizar estado salvo do próprio plugin para próxima operação. Qualificar ABI/cache por perfil.
+- [x] **Entregável:** adaptador de suspend/resume com end-to-end seguro: arma apenas após preflight, restabelece contexto confirmado, distingue sleep normal e publica só após resume. Normalizar estado salvo do próprio plugin para próxima operação. Qualificar ABI/cache por perfil.
 **Where**: `utils.c`
 **Depends on**: T12, T14, T15, T17
 **Reuses**: sinais, blobs validados, `extras.S` e preflight/coordenador
