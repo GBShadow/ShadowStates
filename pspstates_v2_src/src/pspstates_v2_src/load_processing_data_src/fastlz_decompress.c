@@ -130,7 +130,11 @@ static FASTLZ_INLINE int FASTLZ_DECOMPRESSOR(const void* input, int length, void
 int fastlz_decompress(const void* input, int length, void* output, int maxout)
 {
   /* magic identifier for compression level */
-  int level = ((*(const flzuint8*)input) >> 5) + 1;
+  int level;
+  if(!input || length <= 0 || !output || maxout < 0)
+    return 0;
+
+  level = ((*(const flzuint8*)input) >> 5) + 1;
 
   if(level == 1)
     return fastlz1_decompress(input, length, output, maxout);
@@ -138,6 +142,114 @@ int fastlz_decompress(const void* input, int length, void* output, int maxout)
     return fastlz2_decompress(input, length, output, maxout);
 
   /* unknown level, trigger error */
+  return 0;
+}
+
+/* Count-only validator matching fastlz1/fastlz2 grammar with zero writes to target RAM.
+ * Returns exact decompressed byte count on valid input, or 0 on any error/overflow. */
+static int fastlz_validate_level(int level, const void* input, int length, int maxout)
+{
+  const flzuint8* ip = (const flzuint8*)input;
+  const flzuint8* ip_limit = ip + length;
+  flzuint32 produced = 0;
+  flzuint32 ctrl;
+  int loop = 1;
+
+  if(!input || length <= 0 || maxout < 0)
+    return 0;
+
+  ctrl = (*ip++) & 31U;
+
+  do
+  {
+    if(ctrl >= 32U)
+    {
+      flzuint32 len = (ctrl >> 5) - 1U;
+      flzuint32 ofs = (ctrl & 31U) << 8;
+      flzuint32 dist;
+
+      if(level == 1)
+      {
+        if(len == 6U)
+        {
+          if(ip >= ip_limit) return 0;
+          len += *ip++;
+        }
+        if(ip >= ip_limit) return 0;
+        dist = ofs + *ip++ + 1U;
+      }
+      else
+      {
+        flzuint8 code;
+        if(len == 6U)
+        {
+          do
+          {
+            if(ip >= ip_limit) return 0;
+            code = *ip++;
+            len += code;
+          } while(code == 255U);
+        }
+        if(ip >= ip_limit) return 0;
+        code = *ip++;
+        dist = ofs + code + 1U;
+
+        if(code == 255U && ofs == (31U << 8))
+        {
+          if(ip + 2 > ip_limit) return 0;
+          ofs = ((flzuint32)ip[0] << 8) + ip[1];
+          ip += 2;
+          dist = ofs + MAX_DISTANCE + 1U;
+        }
+      }
+
+      /* Reference must stay within already-produced output bytes. */
+      if(dist == 0U || dist > produced)
+        return 0;
+
+      /* Check output limit without integer overflow. */
+      if(len > (flzuint32)maxout || len + 3U > (flzuint32)maxout - produced)
+        return 0;
+
+      produced += len + 3U;
+
+      if(ip < ip_limit)
+        ctrl = *ip++;
+      else
+        loop = 0;
+    }
+    else
+    {
+      flzuint32 copy = ctrl + 1U;
+      if(copy > (flzuint32)(ip_limit - ip))
+        return 0;
+      if(copy > (flzuint32)maxout - produced)
+        return 0;
+
+      ip += copy;
+      produced += copy;
+
+      if(ip < ip_limit)
+        ctrl = *ip++;
+      else
+        loop = 0;
+    }
+  }
+  while(loop);
+
+  return (int)produced;
+}
+
+int fastlz_validate(const void* input, int length, int maxout)
+{
+  int level;
+  if(!input || length <= 0 || maxout < 0)
+    return 0;
+
+  level = ((*(const flzuint8*)input) >> 5) + 1;
+  if(level == 1 || level == 2)
+    return fastlz_validate_level(level, input, length, maxout);
+
   return 0;
 }
 
