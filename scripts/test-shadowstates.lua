@@ -14,11 +14,20 @@ local groups = {
         includes = { src_dir },
         defines = { "SHADOWSTATES_HOST_TEST=1" },
     },
+    hooks = {
+        sources = {
+            src_dir .. "/runtime_profile.c",
+            src_dir .. "/runtime_hooks.c",
+            "tests/host/test_hooks.c",
+        },
+        includes = { src_dir },
+        defines = { "SHADOWSTATES_HOST_TEST=1" },
+    },
 }
 
 if not group or not groups[group] then
     io.stderr:write("Usage: luajit scripts/test-shadowstates.lua <group>\n")
-    io.stderr:write("Available groups: profile\n")
+    io.stderr:write("Available groups: profile, hooks\n")
     os.exit(2)
 end
 

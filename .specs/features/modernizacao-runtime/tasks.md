@@ -111,7 +111,7 @@ Os caminhos de código abaixo são relativos a `pspstates_v2_src/src/pspstates_v
 
 #### T3: Aplicar e reverter um plano de hooks
 
-- [ ] **Entregável:** transação de patch que restaura apenas seus próprios bytes e mantém o encadeamento anterior, incluindo interrupção entre steps de instalação.
+- [x] **Entregável:** transação de patch que restaura apenas seus próprios bytes e mantém o encadeamento anterior, incluindo interrupção entre steps de instalação.
 **Where**: `runtime_hooks.c`
 **Depends on**: T2
 **Reuses**: operações de cache, hook e encadeamento atuais
