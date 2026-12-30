@@ -10,7 +10,7 @@
 
 | Ambiente | PSP-2000 (`ms0:`) | PSP-3000 (`ms0:`) | PSP Go (`ef0:` / `ms0:`) |
 | --- | --- | --- | --- |
-| `6.60` / ARK-4 | `PENDENTE` (`HW-PERFIL`) | **`T17 PASS` + `T18 PASS` + `OSD PASS`** (`model=8`, `devkit=0x06060010`, `se_ver=0x00000004`, `argp=ms0:/`, `part.9` 24 MiB, blobs em `0x8B7E0000`, `build_id=t18-part8`, `SHSTV1` 37 MiB com `part.8`+`part.11`, IDs reais `ULJM05479`/`NPJH50588`, load global frio entre jogos JP ↔ EN com `HOME` íntegro, `remount=1 f1=0x0`, configs XMB intactas, OSD sem piscar em `p0=0xABBBC000` + hook `sceDisplaySetFrameBuf`, ícones PS/UMD/globo, badges verdes e exclusão `L+R+slot`, áudio normal pós-resume); **`T20`** (matriz completa 30 saves × mídia lenta/rápida) ainda pendente | `PENDENTE` (`HW-PERFIL`) |
+| `6.60` / ARK-4 | `PENDENTE` (`HW-PERFIL`) | **`T17 PASS` + `T18 PASS` + `OSD PASS` + `30/30 saves OK`** (`model=8`, `devkit=0x06060010`, `se_ver=0x00000004`, `argp=ms0:/`, `part.9` 24 MiB, blobs em `0x8B7E0000`, `build_id=t18-part8`, `SHSTV1` 37 MiB com `part.8`+`part.11`, IDs reais `ULJM05479`/`NPJH50588`, load global frio JP ↔ EN com `HOME` íntegro, alarme RTC `SAVE=+8s` / `LOAD=+5s`, `s#1..s#30 ok p=0 a=0x0` com `c=2411..3831 ms` e `w=651..1913 ms`, `LOG_BYTES=2644`, `ULJM05479_u.bin` `8.940.830 B` `SHA256_MATCH=True`, `load_ok resume_ms=1754`, `remount=1 f1=0x0`, zero `.tmp`/`.bak`); falta confirmação de mídia lenta alternativa e demais cenários | `PENDENTE` (`HW-PERFIL`) |
 | `6.61` / ARK-4 | `PENDENTE` (`HW-PERFIL`) | `PENDENTE` (`HW-PERFIL`) | `PENDENTE` (`HW-PERFIL`) |
 | `6.60` / PRO-C2 | `PENDENTE` (`HW-PERFIL`) | `PENDENTE` (`HW-PERFIL`) | `PENDENTE` (`HW-PERFIL`) |
 | `6.61` / PRO-C2 | `PENDENTE` (`HW-PERFIL`) | `PENDENTE` (`HW-PERFIL`) | `PENDENTE` (`HW-PERFIL`) |
