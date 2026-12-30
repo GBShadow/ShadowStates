@@ -31,11 +31,38 @@ local groups = {
         includes = { src_dir },
         defines = { "SHADOWSTATES_HOST_TEST=1" },
     },
+    path = {
+        sources = {
+            src_dir .. "/state_path.c",
+            "tests/host/test_path.c",
+        },
+        includes = { src_dir },
+        defines = { "SHADOWSTATES_HOST_TEST=1" },
+    },
+    capacity = {
+        sources = {
+            src_dir .. "/state_capacity.c",
+            "tests/host/test_capacity.c",
+        },
+        includes = { src_dir },
+        defines = { "SHADOWSTATES_HOST_TEST=1" },
+    },
+    storage = {
+        sources = {
+            src_dir .. "/runtime_memory.c",
+            src_dir .. "/state_path.c",
+            src_dir .. "/state_capacity.c",
+            src_dir .. "/save_preflight.c",
+            "tests/host/test_preflight.c",
+        },
+        includes = { src_dir },
+        defines = { "SHADOWSTATES_HOST_TEST=1" },
+    },
 }
 
 if not group or not groups[group] then
     io.stderr:write("Usage: luajit scripts/test-shadowstates.lua <group>\n")
-    io.stderr:write("Available groups: profile, hooks, memory\n")
+    io.stderr:write("Available groups: profile, hooks, memory, path, capacity, storage\n")
     os.exit(2)
 end
 

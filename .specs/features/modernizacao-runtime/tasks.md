@@ -133,7 +133,7 @@ Os caminhos de código abaixo são relativos a `pspstates_v2_src/src/pspstates_v
 
 #### T5: Resolver raiz e nomes de slots
 
-- [ ] **Entregável:** caminho canônico por origem do PRX e identidade de conteúdo para `ms0:` e `ef0:`, sem fallback.
+- [x] **Entregável:** caminho canônico por origem do PRX e identidade de conteúdo para `ms0:` e `ef0:`, sem fallback.
 **Where**: `state_path.c`
 **Depends on**: T1
 **Reuses**: convenções de `BuildPath` e `GetButtons`, identidade de boot existente quando verificável
@@ -144,7 +144,7 @@ Os caminhos de código abaixo são relativos a `pspstates_v2_src/src/pspstates_v
 
 #### T6: Calcular bytes livres e reserva mínima
 
-- [ ] **Entregável:** consulta de capacidade por volume com aritmética verificada e retorno `SPACE_UNKNOWN` quando a informação não for confiável.
+- [x] **Entregável:** consulta de capacidade por volume com aritmética verificada e retorno `SPACE_UNKNOWN` quando a informação não for confiável.
 **Where**: `state_capacity.c`
 **Depends on**: T5
 **Reuses**: APIs documentadas do PSPSDK, devctl/adaptador confirmado por volume
@@ -155,7 +155,7 @@ Os caminhos de código abaixo são relativos a `pspstates_v2_src/src/pspstates_v
 
 #### T7: Executar preflight de save
 
-- [ ] **Entregável:** preparação normal do diretório e checagem de lease/espaço antes de armar captura.
+- [x] **Entregável:** preparação normal do diretório e checagem de lease/espaço antes de armar captura.
 **Where**: `save_preflight.c`
 **Depends on**: T4, T5, T6
 **Reuses**: caminho canônico, reserva e lease
