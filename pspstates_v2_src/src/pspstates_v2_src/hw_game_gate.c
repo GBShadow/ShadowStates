@@ -24,6 +24,7 @@
 #define SS_PART9_REQUIRED_BYTES     0x01800000U /* 24 MiB contiguous in part.9 */
 #define SS_STAGE_DATA_CAP           0x017C0000U /* 23.75 MiB staging; top 256 KiB reserved for blob/stack/mailbox */
 #define SS_VRAM_MAILBOX_ADDR        0x8B7DFF00U
+#define SS_LOAD_TEL_ADDR            0x8B7DFE00U /* part.9 scratch surviving seg0/seg1 restore */
 #define SS_VRAM_BLOB_ADDR           0x8B7E0000U
 #define SS_VRAM_BLOB_MAX_BYTES      0x0001F000U
 #define SS_RAM_SEG0_ADDR            0x88000000U
@@ -38,6 +39,13 @@
 
 /* Count-only FastLZ stream validator from load_processing_data_src/fastlz_decompress.c. */
 extern int fastlz_validate(const void *input, int length, int maxout);
+
+typedef struct SsLoadTelemetry {
+    uint32_t load_pre_ms;
+    uint32_t alarm_ret;
+    uint64_t rtc_phase1;
+    uint64_t rtc_resume;
+} SsLoadTelemetry;
 
 typedef struct SsSaveMailbox {
     uint32_t out_buf;
@@ -150,6 +158,10 @@ static volatile char g_active_slot = 0;
 static volatile uint32_t g_active_gen = 0;
 static volatile int g_stop_worker = 0;
 static volatile int g_last_alarm_ret = 0;
+static volatile int g_post_alarm_ret = -999;
+static volatile u64 g_rtc_phase1 = 0;
+static volatile u64 g_rtc_resume = 0;
+static volatile u32 g_load_pre_ms = 0;
 static volatile int g_last_remount_f0 = 0;
 static volatile int g_last_remount_f1 = 0;
 static volatile int g_did_remount = 0;
@@ -687,6 +699,7 @@ static int ss_syscon_suspend_hook(u32 a0, u32 a1)
         g_save_seg0_comp = mb->seg0_comp;
         g_save_seg1_comp = mb->seg1_comp;
         g_t_comp_ms = psp_now_ms_u32() - t0;
+        g_post_alarm_ret = 0;
         return g_susp_orig_fn ? g_susp_orig_fn(a0, a1) : -1;
     }
 
@@ -743,17 +756,30 @@ static int ss_sysevent_cb(int ev_id, char *ev_name, void *param, int *result)
     g_last_sysevent_id = ev_id;
     if (ev_id == PSP_SYSEVENT_KERNEL_POWER_LOCK_PHASE1) {
         g_sysevent_phase1_seen = 1;
+        sceRtcGetCurrentTick(&cur_tick);
+        g_rtc_phase1 = cur_tick;
+        if (g_susp_mode == 2) {
+            ((volatile SsLoadTelemetry *)SS_LOAD_TEL_ADDR)->rtc_phase1 = cur_tick;
+        }
         if (g_arm_alarm) {
-            /* Compression of 37 MiB takes ~3-4.5s (more on heavy scenes); give 8s margin on SAVE
-             * so the RTC wakeup edge never fires mid-suspend power-down. */
-            int wait_sec = (g_susp_mode == 1) ? 8 : 5;
-            sceRtcGetCurrentTick(&cur_tick);
+            /* Round 3 measured margins (333/166 MHz, HASH_LOG=12 FastLZ):
+             * SAVE comp ~1.5-2.6s -> +4s alarm (+~3s hardware wake floor -> ~7s wall);
+             * LOAD decomp ~0.5-1.0s -> +2s alarm (+~3s hardware wake floor -> ~5s wall). */
+            int wait_sec = (g_susp_mode == 1) ? 4 : 2;
             sceRtcTickAddSeconds(&cur_tick, &cur_tick, wait_sec);
             g_last_alarm_ret = sceRtcSetAlarmTick(&cur_tick);
+            if (g_susp_mode == 2) {
+                ((volatile SsLoadTelemetry *)SS_LOAD_TEL_ADDR)->alarm_ret = (uint32_t)g_last_alarm_ret;
+            }
             g_arm_alarm = 0;
         }
     } else if (ev_id == PSP_SYSEVENT_RESUME_COMPLETED) {
         if (g_susp_armed) {
+            sceRtcGetCurrentTick(&cur_tick);
+            g_rtc_resume = cur_tick;
+            if (g_stage_buf != NULL && *(volatile u32 *)(g_stage_buf + 8U) == 0xFFFFFFFFU) {
+                ((volatile SsLoadTelemetry *)SS_LOAD_TEL_ADDR)->rtc_resume = cur_tick;
+            }
             g_t_resume_ms = psp_now_ms_u32();
             disarm_suspend_stub();
             sceRtcSetAlarmTick(NULL);
@@ -794,7 +820,8 @@ static void persist_after_save_resume(void)
     SsSnapshotHeader hdr;
     SsPublishOps pops;
     SsPublishStatus pst;
-    u32 t_w0, t_w1;
+    u32 t_s0, t_s1, t_w0, t_w1;
+    u32 wall_ms = 0;
     size_t payload_len, total_len;
 
     if (g_save_status != 1U) {
@@ -831,11 +858,13 @@ static void persist_after_save_resume(void)
     hdr.seg1.comp_size = g_save_seg1_comp;
     hdr.seg1.raw_size = SS_HW_SEG1_RAW_BYTES;
 
+    t_s0 = psp_now_ms_u32();
     if (ss_env_seal(&hdr, g_stage_buf + SS_ENV_HEADER_SIZE, payload_len, g_stage_buf) != SS_FMT_OK) {
         osd_notify("ERRO AO SALVAR", SS_OSD_TONE_ERR, g_active_slot, g_active_global, 0);
         ss_log_line("save=err reason=SEAL_FAILED\n");
         return;
     }
+    t_s1 = psp_now_ms_u32();
 
     snprintf(tmp_path, sizeof(tmp_path), "%s.tmp", g_active_path);
     snprintf(bak_path, sizeof(bak_path), "%s.bak", g_active_path);
@@ -866,14 +895,21 @@ static void persist_after_save_resume(void)
         osd_notify("ERRO AO SALVAR", SS_OSD_TONE_ERR, g_active_slot, g_active_global, 0);
     }
 
+    if (g_rtc_resume >= g_rtc_phase1 && g_rtc_phase1 != 0ULL) {
+        /* sceRtc ticks are 1 MHz (1000 ticks/ms); use low 32-bit delta safely for <4294s. */
+        wall_ms = (u32)(g_rtc_resume - g_rtc_phase1) / 1000U;
+    }
     snprintf(line, sizeof(line),
-             "s#%d ok p=%d t=%u c=%u sl=%u w=%u a=0x%X\n",
+             "s#%d ok p=%d t=%u c=%u wall=%u seal=%u w=%u pa=0x%X clk=%d/%d\n",
              g_save_seq, (int)pst,
              (unsigned)total_len,
              (unsigned)g_t_comp_ms,
-             (unsigned)(g_t_resume_ms - g_t_req_ms),
+             (unsigned)wall_ms,
+             (unsigned)(t_s1 - t_s0),
              (unsigned)(t_w1 - t_w0),
-             (unsigned)g_last_alarm_ret);
+             (unsigned)g_post_alarm_ret,
+             scePowerGetCpuClockFrequency(),
+             scePowerGetBusClockFrequency());
     ss_log_line(line);
 }
 
@@ -979,13 +1015,19 @@ static int ss_worker_thread(SceSize args, void *argp)
             g_resume_ready = 0;
 
             if (marker == 0xFFFFFFFFU) {
+                volatile SsLoadTelemetry *lt = (volatile SsLoadTelemetry *)SS_LOAD_TEL_ADDR;
+                u32 wall_ms = 0;
                 *(volatile u32 *)(g_stage_buf + 8U) = 0U;
+                if (lt->rtc_resume >= lt->rtc_phase1 && lt->rtc_phase1 != 0ULL) {
+                    wall_ms = (u32)(lt->rtc_resume - lt->rtc_phase1) / 1000U;
+                }
                 osd_notify("ESTADO CARREGADO", SS_OSD_TONE_OK, g_active_slot, g_active_global, 0);
                 snprintf(line, sizeof(line),
-                         "load_ok slot=%c resume_ms=%u alarm=0x%X remount=%d f0=0x%X f1=0x%X\n",
-                         g_active_slot, (unsigned)(g_t_resume_ms - g_t_req_ms),
-                         (unsigned)g_last_alarm_ret, (int)g_did_remount,
-                         (unsigned)g_last_remount_f0, (unsigned)g_last_remount_f1);
+                         "load_ok slot=%c pre=%u wall=%u alm=0x%X rm=%d f1=0x%X\n",
+                         g_active_slot, (unsigned)lt->load_pre_ms,
+                         (unsigned)wall_ms,
+                         (unsigned)lt->alarm_ret, (int)g_did_remount,
+                         (unsigned)g_last_remount_f1);
                 g_did_remount = 0;
                 ss_log_line(line);
             } else {
@@ -1135,6 +1177,11 @@ static int ss_worker_thread(SceSize args, void *argp)
                         ss_log_line("load=err reason=HOOK_CONFLICT\n");
                         (void)ss_op_finish(&g_op, req.generation, -3);
                     } else {
+                        g_load_pre_ms = psp_now_ms_u32() - t0;
+                        ((volatile SsLoadTelemetry *)SS_LOAD_TEL_ADDR)->load_pre_ms = g_load_pre_ms;
+                        ((volatile SsLoadTelemetry *)SS_LOAD_TEL_ADDR)->rtc_phase1 = 0ULL;
+                        ((volatile SsLoadTelemetry *)SS_LOAD_TEL_ADDR)->rtc_resume = 0ULL;
+                        ((volatile SsLoadTelemetry *)SS_LOAD_TEL_ADDR)->alarm_ret = 0U;
                         g_load_seg0_comp = desc.header.seg0.comp_size;
                         g_load_seg1_comp = desc.header.seg1.comp_size;
                         g_sysevent_phase1_seen = 0;

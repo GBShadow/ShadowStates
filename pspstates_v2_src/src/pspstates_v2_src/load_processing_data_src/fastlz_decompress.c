@@ -25,6 +25,7 @@
 */
 
 #if !defined(FASTLZ__COMPRESSOR) && !defined(FASTLZ_DECOMPRESSOR)
+#include <stdint.h>
 
 /*
  * Always check for bound when decompressing.
@@ -315,11 +316,35 @@ static FASTLZ_INLINE int FASTLZ_DECOMPRESSOR(const void* input, int length, void
 
       if(ref == op)
       {
-        /* optimize copy for a run */
+        /* optimize copy for a run (aligned 32-bit stores for MIPS zero/fill speed) */
         flzuint8 b = ref[-1];
         *op++ = b;
         *op++ = b;
         *op++ = b;
+        while(len && (((uintptr_t)op & 3U) != 0U))
+        {
+          *op++ = b;
+          --len;
+        }
+        if(len >= 4U)
+        {
+          flzuint32 b4 = (flzuint32)b * 0x01010101U;
+          flzuint32* op32 = (flzuint32*)op;
+          flzuint32 words = len >> 2;
+          while(words >= 4U)
+          {
+            op32[0] = b4;
+            op32[1] = b4;
+            op32[2] = b4;
+            op32[3] = b4;
+            op32 += 4;
+            words -= 4U;
+          }
+          while(words--)
+            *op32++ = b4;
+          op = (flzuint8*)op32;
+          len &= 3U;
+        }
         for(; len; --len)
           *op++ = b;
       }

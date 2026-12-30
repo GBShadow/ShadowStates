@@ -25,6 +25,7 @@
 */
 
 #if !defined(FASTLZ__COMPRESSOR) && !defined(FASTLZ_DECOMPRESSOR)
+#include <stdint.h>
 
 /*
  * Always check for bound when decompressing.
@@ -96,10 +97,18 @@ int fastlz_decompress(const void* input, int length, void* output, int maxout);
 #define FASTLZ_READU16(p) ((p)[0] | (p)[1]<<8)
 #endif
 
-#define HASH_LOG  13
+#ifndef HASH_LOG
+/* 12 = 16 KiB hash table fits cleanly inside PSP Allegrex L1 D-cache (vs 32 KiB thrashing). */
+#define HASH_LOG  12
+#endif
 #define HASH_SIZE (1<< HASH_LOG)
 #define HASH_MASK  (HASH_SIZE-1)
+#if !defined(FASTLZ_STRICT_ALIGN)
 #define HASH_FUNCTION(v,p) { v = FASTLZ_READU16(p); v ^= FASTLZ_READU16(p+1)^(v>>(16-HASH_LOG));v &= HASH_MASK; }
+#else
+/* Read 3 bytes instead of 4 on strict-align MIPS (avoids reloading p[1] twice). */
+#define HASH_FUNCTION(v,p) { flzuint32 b0_ = (p)[0]; flzuint32 b1_ = (p)[1]; flzuint32 b2_ = (p)[2]; v = b0_ | (b1_ << 8); v ^= (b1_ | (b2_ << 8)) ^ (v >> (16 - HASH_LOG)); v &= HASH_MASK; }
+#endif
 
 #undef FASTLZ_LEVEL
 #define FASTLZ_LEVEL 1
@@ -195,8 +204,27 @@ static int fastlz1_compress_bounded_impl(const void* input, int length, void* ou
     if(!distance)
     {
       flzuint8 x = ip[-1];
-      while(ip < ip_bound)
-        if(*ref++ != x) break; else ip++;
+      int matched = 1;
+      while(ip < ip_bound && (((uintptr_t)ref & 3U) != 0U))
+      {
+        if(*ref++ != x) { matched = 0; break; }
+        ip++;
+      }
+      if(matched && ip + 4 <= ip_bound)
+      {
+        flzuint32 x4 = (flzuint32)x * 0x01010101U;
+        while(ip + 4 <= ip_bound)
+        {
+          if(*(const flzuint32*)ref != x4) break;
+          ref += 4;
+          ip += 4;
+        }
+      }
+      if(matched)
+      {
+        while(ip < ip_bound)
+          if(*ref++ != x) break; else ip++;
+      }
     }
     else
     {

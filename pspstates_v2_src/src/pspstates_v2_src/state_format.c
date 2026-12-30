@@ -45,37 +45,104 @@ static void sha256_init(Sha256Ctx *ctx)
     ctx->buflen = 0;
 }
 
+static uint32_t load_be32(const uint8_t *p)
+{
+    return ((uint32_t)p[0] << 24) |
+           ((uint32_t)p[1] << 16) |
+           ((uint32_t)p[2] << 8) |
+           (uint32_t)p[3];
+}
+
 static void sha256_transform(Sha256Ctx *ctx, const uint8_t block[64])
 {
-    uint32_t w[64];
-    uint32_t a, b, c, d, e, f, g, h, t1, t2;
-    size_t i;
+    uint32_t w[16];
+    uint32_t a, b, c, d, e, f, g, h;
 
-    for (i = 0; i < 16; i++) {
-        w[i] = ((uint32_t)block[i * 4 + 0] << 24) |
-               ((uint32_t)block[i * 4 + 1] << 16) |
-               ((uint32_t)block[i * 4 + 2] << 8) |
-               ((uint32_t)block[i * 4 + 3]);
-    }
-    for (i = 16; i < 64; i++) {
-        uint32_t s0 = rotr32(w[i - 15], 7) ^ rotr32(w[i - 15], 18) ^ (w[i - 15] >> 3);
-        uint32_t s1 = rotr32(w[i - 2], 17) ^ rotr32(w[i - 2], 19) ^ (w[i - 2] >> 10);
-        w[i] = w[i - 16] + s0 + w[i - 7] + s1;
+#if defined(__GNUC__)
+    if (((uintptr_t)block & 3U) == 0U) {
+        const uint32_t *bw = (const uint32_t *)block;
+        w[0]  = __builtin_bswap32(bw[0]);  w[1]  = __builtin_bswap32(bw[1]);
+        w[2]  = __builtin_bswap32(bw[2]);  w[3]  = __builtin_bswap32(bw[3]);
+        w[4]  = __builtin_bswap32(bw[4]);  w[5]  = __builtin_bswap32(bw[5]);
+        w[6]  = __builtin_bswap32(bw[6]);  w[7]  = __builtin_bswap32(bw[7]);
+        w[8]  = __builtin_bswap32(bw[8]);  w[9]  = __builtin_bswap32(bw[9]);
+        w[10] = __builtin_bswap32(bw[10]); w[11] = __builtin_bswap32(bw[11]);
+        w[12] = __builtin_bswap32(bw[12]); w[13] = __builtin_bswap32(bw[13]);
+        w[14] = __builtin_bswap32(bw[14]); w[15] = __builtin_bswap32(bw[15]);
+    } else
+#endif
+    {
+        w[0]  = load_be32(block + 0);  w[1]  = load_be32(block + 4);
+        w[2]  = load_be32(block + 8);  w[3]  = load_be32(block + 12);
+        w[4]  = load_be32(block + 16); w[5]  = load_be32(block + 20);
+        w[6]  = load_be32(block + 24); w[7]  = load_be32(block + 28);
+        w[8]  = load_be32(block + 32); w[9]  = load_be32(block + 36);
+        w[10] = load_be32(block + 40); w[11] = load_be32(block + 44);
+        w[12] = load_be32(block + 48); w[13] = load_be32(block + 52);
+        w[14] = load_be32(block + 56); w[15] = load_be32(block + 60);
     }
 
     a = ctx->state[0]; b = ctx->state[1]; c = ctx->state[2]; d = ctx->state[3];
     e = ctx->state[4]; f = ctx->state[5]; g = ctx->state[6]; h = ctx->state[7];
 
-    for (i = 0; i < 64; i++) {
-        uint32_t S1 = rotr32(e, 6) ^ rotr32(e, 11) ^ rotr32(e, 25);
-        uint32_t ch = (e & f) ^ ((~e) & g);
-        uint32_t S0 = rotr32(a, 2) ^ rotr32(a, 13) ^ rotr32(a, 22);
-        uint32_t maj = (a & b) ^ (a & c) ^ (b & c);
-        t1 = h + S1 + ch + K256[i] + w[i];
-        t2 = S0 + maj;
-        h = g; g = f; f = e; e = d + t1;
-        d = c; c = b; b = a; a = t1 + t2;
-    }
+#define SS_SHA_STEP(WI, KI, A, B, C, D, E, F, G, H) do { \
+    uint32_t S1_ = rotr32((E), 6) ^ rotr32((E), 11) ^ rotr32((E), 25); \
+    uint32_t ch_ = ((E) & (F)) ^ ((~(E)) & (G)); \
+    uint32_t t1_ = (H) + S1_ + ch_ + (KI) + (WI); \
+    uint32_t S0_ = rotr32((A), 2) ^ rotr32((A), 13) ^ rotr32((A), 22); \
+    uint32_t maj_ = ((A) & (B)) ^ ((A) & (C)) ^ ((B) & (C)); \
+    (D) += t1_; \
+    (H) = t1_ + S0_ + maj_; \
+} while (0)
+
+#define SS_SHA_EXP(I) ( \
+    w[(I) & 15U] += \
+        (rotr32(w[((I) + 1U) & 15U], 7) ^ rotr32(w[((I) + 1U) & 15U], 18) ^ (w[((I) + 1U) & 15U] >> 3)) + \
+        w[((I) + 9U) & 15U] + \
+        (rotr32(w[((I) + 14U) & 15U], 17) ^ rotr32(w[((I) + 14U) & 15U], 19) ^ (w[((I) + 14U) & 15U] >> 10)) \
+)
+
+#define SS_R0(I, A,B,C,D,E,F,G,H) SS_SHA_STEP(w[(I)], K256[(I)], A,B,C,D,E,F,G,H)
+#define SS_R1(I, A,B,C,D,E,F,G,H) SS_SHA_STEP(SS_SHA_EXP((I)), K256[(I)], A,B,C,D,E,F,G,H)
+
+    SS_R0(0,  a,b,c,d,e,f,g,h); SS_R0(1,  h,a,b,c,d,e,f,g);
+    SS_R0(2,  g,h,a,b,c,d,e,f); SS_R0(3,  f,g,h,a,b,c,d,e);
+    SS_R0(4,  e,f,g,h,a,b,c,d); SS_R0(5,  d,e,f,g,h,a,b,c);
+    SS_R0(6,  c,d,e,f,g,h,a,b); SS_R0(7,  b,c,d,e,f,g,h,a);
+    SS_R0(8,  a,b,c,d,e,f,g,h); SS_R0(9,  h,a,b,c,d,e,f,g);
+    SS_R0(10, g,h,a,b,c,d,e,f); SS_R0(11, f,g,h,a,b,c,d,e);
+    SS_R0(12, e,f,g,h,a,b,c,d); SS_R0(13, d,e,f,g,h,a,b,c);
+    SS_R0(14, c,d,e,f,g,h,a,b); SS_R0(15, b,c,d,e,f,g,h,a);
+
+    SS_R1(16, a,b,c,d,e,f,g,h); SS_R1(17, h,a,b,c,d,e,f,g);
+    SS_R1(18, g,h,a,b,c,d,e,f); SS_R1(19, f,g,h,a,b,c,d,e);
+    SS_R1(20, e,f,g,h,a,b,c,d); SS_R1(21, d,e,f,g,h,a,b,c);
+    SS_R1(22, c,d,e,f,g,h,a,b); SS_R1(23, b,c,d,e,f,g,h,a);
+    SS_R1(24, a,b,c,d,e,f,g,h); SS_R1(25, h,a,b,c,d,e,f,g);
+    SS_R1(26, g,h,a,b,c,d,e,f); SS_R1(27, f,g,h,a,b,c,d,e);
+    SS_R1(28, e,f,g,h,a,b,c,d); SS_R1(29, d,e,f,g,h,a,b,c);
+    SS_R1(30, c,d,e,f,g,h,a,b); SS_R1(31, b,c,d,e,f,g,h,a);
+    SS_R1(32, a,b,c,d,e,f,g,h); SS_R1(33, h,a,b,c,d,e,f,g);
+    SS_R1(34, g,h,a,b,c,d,e,f); SS_R1(35, f,g,h,a,b,c,d,e);
+    SS_R1(36, e,f,g,h,a,b,c,d); SS_R1(37, d,e,f,g,h,a,b,c);
+    SS_R1(38, c,d,e,f,g,h,a,b); SS_R1(39, b,c,d,e,f,g,h,a);
+    SS_R1(40, a,b,c,d,e,f,g,h); SS_R1(41, h,a,b,c,d,e,f,g);
+    SS_R1(42, g,h,a,b,c,d,e,f); SS_R1(43, f,g,h,a,b,c,d,e);
+    SS_R1(44, e,f,g,h,a,b,c,d); SS_R1(45, d,e,f,g,h,a,b,c);
+    SS_R1(46, c,d,e,f,g,h,a,b); SS_R1(47, b,c,d,e,f,g,h,a);
+    SS_R1(48, a,b,c,d,e,f,g,h); SS_R1(49, h,a,b,c,d,e,f,g);
+    SS_R1(50, g,h,a,b,c,d,e,f); SS_R1(51, f,g,h,a,b,c,d,e);
+    SS_R1(52, e,f,g,h,a,b,c,d); SS_R1(53, d,e,f,g,h,a,b,c);
+    SS_R1(54, c,d,e,f,g,h,a,b); SS_R1(55, b,c,d,e,f,g,h,a);
+    SS_R1(56, a,b,c,d,e,f,g,h); SS_R1(57, h,a,b,c,d,e,f,g);
+    SS_R1(58, g,h,a,b,c,d,e,f); SS_R1(59, f,g,h,a,b,c,d,e);
+    SS_R1(60, e,f,g,h,a,b,c,d); SS_R1(61, d,e,f,g,h,a,b,c);
+    SS_R1(62, c,d,e,f,g,h,a,b); SS_R1(63, b,c,d,e,f,g,h,a);
+
+#undef SS_R1
+#undef SS_R0
+#undef SS_SHA_EXP
+#undef SS_SHA_STEP
 
     ctx->state[0] += a; ctx->state[1] += b; ctx->state[2] += c; ctx->state[3] += d;
     ctx->state[4] += e; ctx->state[5] += f; ctx->state[6] += g; ctx->state[7] += h;
@@ -83,14 +150,30 @@ static void sha256_transform(Sha256Ctx *ctx, const uint8_t block[64])
 
 static void sha256_update(Sha256Ctx *ctx, const uint8_t *data, size_t len)
 {
-    size_t i;
-    for (i = 0; i < len; i++) {
-        ctx->buf[ctx->buflen++] = data[i];
-        if (ctx->buflen == 64U) {
-            sha256_transform(ctx, ctx->buf);
-            ctx->bitlen += 512U;
-            ctx->buflen = 0;
+    if (len == 0U) return;
+    if (ctx->buflen > 0U) {
+        size_t need = 64U - ctx->buflen;
+        if (len < need) {
+            memcpy(ctx->buf + ctx->buflen, data, len);
+            ctx->buflen += len;
+            return;
         }
+        memcpy(ctx->buf + ctx->buflen, data, need);
+        sha256_transform(ctx, ctx->buf);
+        ctx->bitlen += 512U;
+        ctx->buflen = 0U;
+        data += need;
+        len -= need;
+    }
+    while (len >= 64U) {
+        sha256_transform(ctx, data);
+        ctx->bitlen += 512U;
+        data += 64U;
+        len -= 64U;
+    }
+    if (len > 0U) {
+        memcpy(ctx->buf, data, len);
+        ctx->buflen = len;
     }
 }
 
