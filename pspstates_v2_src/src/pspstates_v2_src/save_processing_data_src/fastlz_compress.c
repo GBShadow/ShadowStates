@@ -137,48 +137,178 @@ int fastlz_compress_level(int level, const void* input, int length, void* output
   return 0;
 }
 
-/* Bounded literal-stream compressor guaranteeing zero writes past out_cap.
- * For host/PSP capture staging safety (SS-20). Returns compressed length, or 0 on overflow/error. */
-int fastlz_compress_bounded(int level, const void* input, int length, void* output, int out_cap)
+/* True bounded FastLZ level-1 compressor guaranteeing zero writes past out_cap.
+ * Works even when length > out_cap (e.g. 32 MiB RAM into 24 MiB staging, SS-20).
+ * Returns compressed byte count on success, or 0 on overflow/error. */
+static int fastlz1_compress_bounded_impl(const void* input, int length, void* output, int out_cap)
 {
   const flzuint8* ip = (const flzuint8*)input;
+  const flzuint8* ip_bound = ip + length - 2;
+  const flzuint8* ip_limit = ip + length - 12;
   flzuint8* op = (flzuint8*)output;
-  int remaining = length;
-  int written = 0;
+  flzuint8* op_end = op + out_cap;
+  const flzuint8* htab[HASH_SIZE];
+  const flzuint8** hslot;
+  flzuint32 hval;
+  flzuint32 copy;
 
-  if(!input || !output || length <= 0 || out_cap <= 0)
-    return 0;
-  if(level != 1 && level != 2)
-    return 0;
-
-  /* Worst-case FastLZ literal framing check before running full encoder when capacity is tight. */
+  if(length < 4)
   {
-    int chunks = (length + MAX_COPY - 1) / MAX_COPY;
-    int max_literal_needed = length + chunks;
-    if(max_literal_needed <= out_cap)
+    if(length <= 0) return 0;
+    if(out_cap < length + 1) return 0;
+    *op++ = (flzuint8)(length - 1);
+    while(ip < (const flzuint8*)input + length) *op++ = *ip++;
+    return length + 1;
+  }
+
+  /* Need headroom for initial literal header + 2 bytes. */
+  if(out_cap < 3) return 0;
+
+  for(flzuint32 hi = 0; hi < HASH_SIZE; hi++)
+    htab[hi] = ip;
+
+  copy = 2;
+  *op++ = MAX_COPY - 1;
+  *op++ = *ip++;
+  *op++ = *ip++;
+
+  while(ip < ip_limit)
+  {
+    const flzuint8* ref;
+    flzuint32 distance;
+    flzuint32 len = 3;
+    const flzuint8* anchor = ip;
+
+    HASH_FUNCTION(hval, ip);
+    hslot = htab + hval;
+    ref = htab[hval];
+    distance = (flzuint32)(anchor - ref);
+    *hslot = anchor;
+
+    if(distance == 0 || distance >= MAX_DISTANCE ||
+       *ref++ != *ip++ || *ref++ != *ip++ || *ref++ != *ip++)
+      goto b_literal;
+
+    ip = anchor + len;
+    distance--;
+
+    if(!distance)
     {
-      int n = fastlz_compress_level(level, input, length, output);
-      return (n > 0 && n <= out_cap) ? n : 0;
+      flzuint8 x = ip[-1];
+      while(ip < ip_bound)
+        if(*ref++ != x) break; else ip++;
+    }
+    else
+    {
+      for(;;)
+      {
+        if(*ref++ != *ip++) break;
+        if(*ref++ != *ip++) break;
+        if(*ref++ != *ip++) break;
+        if(*ref++ != *ip++) break;
+        if(*ref++ != *ip++) break;
+        if(*ref++ != *ip++) break;
+        if(*ref++ != *ip++) break;
+        if(*ref++ != *ip++) break;
+        while(ip < ip_bound)
+          if(*ref++ != *ip++) break;
+        break;
+      }
+    }
+
+    if(copy)
+      *(op - copy - 1) = (flzuint8)(copy - 1);
+    else
+      op--;
+
+    copy = 0;
+    ip -= 3;
+    len = (flzuint32)(ip - anchor);
+
+    while(len > MAX_LEN - 2)
+    {
+      if(op_end - op < 3) return 0;
+      *op++ = (flzuint8)((7 << 5) + (distance >> 8));
+      *op++ = (flzuint8)(MAX_LEN - 2 - 7 - 2);
+      *op++ = (flzuint8)(distance & 255);
+      len -= MAX_LEN - 2;
+    }
+
+    if(len < 7)
+    {
+      if(op_end - op < 2) return 0;
+      *op++ = (flzuint8)((len << 5) + (distance >> 8));
+      *op++ = (flzuint8)(distance & 255);
+    }
+    else
+    {
+      if(op_end - op < 3) return 0;
+      *op++ = (flzuint8)((7 << 5) + (distance >> 8));
+      *op++ = (flzuint8)(len - 7);
+      *op++ = (flzuint8)(distance & 255);
+    }
+
+    HASH_FUNCTION(hval, ip);
+    htab[hval] = ip++;
+    HASH_FUNCTION(hval, ip);
+    htab[hval] = ip++;
+
+    if(op_end - op < 1) return 0;
+    *op++ = MAX_COPY - 1;
+    continue;
+
+  b_literal:
+    if(op_end - op < 1) return 0;
+    *op++ = *anchor++;
+    ip = anchor;
+    copy++;
+    if(copy == MAX_COPY)
+    {
+      copy = 0;
+      if(op_end - op < 1) return 0;
+      *op++ = MAX_COPY - 1;
     }
   }
 
-  /* Tight capacity: encode strictly within out_cap using bounded literal blocks (level 1/2 compatible). */
-  while(remaining > 0)
+  ip_bound++;
+  while(ip <= ip_bound)
   {
-    int chunk = (remaining > MAX_COPY) ? MAX_COPY : remaining;
-    if(written + 1 + chunk > out_cap)
-      return 0;
-
-    op[written++] = (flzuint8)(chunk - 1);
-    for(int i = 0; i < chunk; i++)
-      op[written++] = *ip++;
-    remaining -= chunk;
+    if(op_end - op < 1) return 0;
+    *op++ = *ip++;
+    copy++;
+    if(copy == MAX_COPY)
+    {
+      copy = 0;
+      if(op_end - op < 1) return 0;
+      *op++ = MAX_COPY - 1;
+    }
   }
 
-  if(level == 2)
-    op[0] |= (1 << 5);
+  if(copy)
+    *(op - copy - 1) = (flzuint8)(copy - 1);
+  else
+    op--;
 
-  return written;
+  return (int)(op - (flzuint8*)output);
+}
+
+int fastlz_compress_bounded(int level, const void* input, int length, void* output, int out_cap)
+{
+  if(!input || !output || length <= 0 || out_cap <= 0)
+    return 0;
+  if(level == 1)
+    return fastlz1_compress_bounded_impl(input, length, output, out_cap);
+  if(level == 2)
+  {
+    int chunks = (length + MAX_COPY - 1) / MAX_COPY;
+    if(length + chunks <= out_cap)
+    {
+      int n = fastlz2_compress(input, length, output);
+      return (n > 0 && n <= out_cap) ? n : 0;
+    }
+    return 0;
+  }
+  return 0;
 }
 
 #else /* !defined(FASTLZ_COMPRESSOR) && !defined(FASTLZ_DECOMPRESSOR) */
@@ -213,8 +343,8 @@ static FASTLZ_INLINE int FASTLZ_COMPRESSOR(const void* input, int length, void* 
   }
 
   /* initializes hash table */
-  for (hslot = htab; hslot < htab + HASH_SIZE; hslot++)
-    *hslot = ip;
+  for (flzuint32 hi = 0; hi < HASH_SIZE; hi++)
+    htab[hi] = ip;
 
   /* we start with literal copy */
   copy = 2;

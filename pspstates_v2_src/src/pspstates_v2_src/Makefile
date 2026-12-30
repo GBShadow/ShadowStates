@@ -1,5 +1,5 @@
 TARGET = pspstates
-OBJS = main.o hw_game_gate.o runtime_memory.o state_path.o state_capacity.o save_preflight.o state_format.o state_write.o state_publish.o load_preflight.o state_operation.o controls_home.o state_diagnostics.o lslibrary.o utils.o save_processing_data.o load_processing_data.o extras.o stub.o exports.o
+OBJS = main.o hw_game_gate.o runtime_memory.o state_path.o state_capacity.o save_preflight.o state_format.o state_write.o state_publish.o load_preflight.o state_operation.o controls_home.o state_diagnostics.o load_processing_data_src/fastlz_decompress.o lslibrary.o utils.o save_processing_data.o load_processing_data.o extras.o stub.o exports.o
 
 USE_KERNEL_LIBC = 1
 USE_KERNEL_LIBS = 1

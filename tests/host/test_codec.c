@@ -77,6 +77,20 @@ int main(void)
     ASSERT_EQ(dlen, vlen, "level 2 decompressor matches validator");
     ASSERT_EQ(memcmp(out, src_comp, sizeof(src_comp)), 0, "level 2 round-trip bytes match");
 
+    /* 6. Level 1 bounded compressor genuinely compresses when length > out_cap (32 MiB -> 24 MiB case). */
+    {
+        uint8_t small_cap[64];
+        memset(small_cap, 0xEE, sizeof(small_cap));
+        clen = fastlz_compress_bounded(1, src_comp, (int)sizeof(src_comp), small_cap, 32);
+        ASSERT_EQ(clen > 0 && clen <= 32, 1, "compressible 1024B fits inside 32B cap");
+        vlen = fastlz_validate(small_cap, clen, (int)sizeof(out));
+        dlen = fastlz_decompress(small_cap, clen, out, (int)sizeof(out));
+        ASSERT_EQ(vlen, (int)sizeof(src_comp), "bounded compressed validates to 1024");
+        ASSERT_EQ(dlen, (int)sizeof(src_comp), "bounded compressed decompresses to 1024");
+        ASSERT_EQ(memcmp(out, src_comp, sizeof(src_comp)), 0, "bounded compressed bytes match");
+        ASSERT_EQ(small_cap[32], 0xEE, "sentinel past out_cap intact");
+    }
+
     printf("test_codec: %d passed, %d failed\n", g_pass, g_fail);
     return g_fail == 0 ? 0 : 1;
 }

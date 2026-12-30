@@ -10,7 +10,7 @@
 
 | Ambiente | PSP-2000 (`ms0:`) | PSP-3000 (`ms0:`) | PSP Go (`ef0:` / `ms0:`) |
 | --- | --- | --- | --- |
-| `6.60` / ARK-4 | `PENDENTE` (`HW-PERFIL`) | **`T17 PASS` + `T18 Stage-1 PASS`** (`model=8`, `part.9` 24 MiB lease em `0x8A000000`, `SAVESTATE` FAT32 `SHSTV1` save 361 ms / overwrite transacional 60 ms, `SLOT_NOT_FOUND` OK, `sysevent 0x400000` OK); `T18 Stage-2` (suspend/restore RAM real) e `T20` (áudio A/B/C/D) pendentes | `PENDENTE` (`HW-PERFIL`) |
+| `6.60` / ARK-4 | `PENDENTE` (`HW-PERFIL`) | **`T17 PASS` + `T18 Stage-2B SAVE/LOAD PASS (COM RESSALVA ABERTA)`** (`model=8`, `0x8B7E0000` em `part.9`, `SHSTV1` 36 MiB → `8.529.601 B` com **`SHA256_MATCH=True`**, `comp=3026 ms`, `sleep=1274 ms`, `write=1396 ms`, 2 loads OK `1294/1315 ms`, áudio OK pós-resume). **Pendência crítica aberta:** reset de configurações XMB (`flash1:/registry`) relatado ao sair após teste — isolar se foi do crash anterior (`0x041E0000`) ou de estado `lflash`/`flashfat` em RAM no `LOAD`. **`T20`** (30 saves) ainda pendente. | `PENDENTE` (`HW-PERFIL`) |
 | `6.61` / ARK-4 | `PENDENTE` (`HW-PERFIL`) | `PENDENTE` (`HW-PERFIL`) | `PENDENTE` (`HW-PERFIL`) |
 | `6.60` / PRO-C2 | `PENDENTE` (`HW-PERFIL`) | `PENDENTE` (`HW-PERFIL`) | `PENDENTE` (`HW-PERFIL`) |
 | `6.61` / PRO-C2 | `PENDENTE` (`HW-PERFIL`) | `PENDENTE` (`HW-PERFIL`) | `PENDENTE` (`HW-PERFIL`) |
