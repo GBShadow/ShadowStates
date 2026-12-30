@@ -10,7 +10,7 @@
 
 | Ambiente | PSP-2000 (`ms0:`) | PSP-3000 (`ms0:`) | PSP Go (`ef0:` / `ms0:`) |
 | --- | --- | --- | --- |
-| `6.60` / ARK-4 | `PENDENTE` (`HW-PERFIL`) | **`T17 PASS` + `T18 PASS`** (`model=8`, `devkit=0x06060010`, `se_ver=0x00000004`, `argp=ms0:/`, `part.9` 24 MiB, blobs em `0x8B7E0000`, `SHSTV1` 36 MiB → `8.510.616 B`, **`SHA256_MATCH=True`**, `comp=3018 ms`, `sleep=1653 ms`, `write=1668 ms`, `load_ok resume_ms=1683`, `remount=1 f1=0x0`, **configs XMB intactas**, áudio normal pós-resume); **`T20`** (matriz completa 30 saves × mídia lenta/rápida) ainda pendente | `PENDENTE` (`HW-PERFIL`) |
+| `6.60` / ARK-4 | `PENDENTE` (`HW-PERFIL`) | **`T17 PASS` + `T18 PASS` + `OSD PASS`** (`model=8`, `devkit=0x06060010`, `se_ver=0x00000004`, `argp=ms0:/`, `part.9` 24 MiB, blobs em `0x8B7E0000`, `build_id=t18-part8`, `SHSTV1` 37 MiB com `part.8`+`part.11`, IDs reais `ULJM05479`/`NPJH50588`, load global frio entre jogos JP ↔ EN com `HOME` íntegro, `remount=1 f1=0x0`, configs XMB intactas, OSD sem piscar em `p0=0xABBBC000` + hook `sceDisplaySetFrameBuf`, ícones PS/UMD/globo, badges verdes e exclusão `L+R+slot`, áudio normal pós-resume); **`T20`** (matriz completa 30 saves × mídia lenta/rápida) ainda pendente | `PENDENTE` (`HW-PERFIL`) |
 | `6.61` / ARK-4 | `PENDENTE` (`HW-PERFIL`) | `PENDENTE` (`HW-PERFIL`) | `PENDENTE` (`HW-PERFIL`) |
 | `6.60` / PRO-C2 | `PENDENTE` (`HW-PERFIL`) | `PENDENTE` (`HW-PERFIL`) | `PENDENTE` (`HW-PERFIL`) |
 | `6.61` / PRO-C2 | `PENDENTE` (`HW-PERFIL`) | `PENDENTE` (`HW-PERFIL`) | `PENDENTE` (`HW-PERFIL`) |
@@ -34,8 +34,9 @@
 | `format` | T8 (SS-12, SS-13, E08–E10) | `PASS` (19/19) |
 | `storage_io` | T10, T11 (SS-10, SS-16, E06, E07, E12) | `PASS` (24/24) |
 | `load_preflight` | T12 (SS-11, SS-12, SS-13, E08–E11) | `PASS` (12/12) |
-| `codec` | T9, T14 (SS-12, SS-20, SS-21, E09, E13) | `PASS` (14/14) |
+| `codec` | T9, T14 (SS-12, SS-20, SS-21, E09, E13) | `PASS` (19/19) |
 | `runtime` | T15, T16, T19, T21 (SS-05, SS-06, SS-14, SS-17, SS-18, E03, E11, E13) | `PASS` (64/64) |
+| `test_osd` (`gcc -Wall -Wextra -Werror`) | OSD `p0`/`p2`, mapeamento uncached, TTL, ícones PS/UMD/globo, slots ocupados | `PASS` (52/52) |
 
 ---
 
