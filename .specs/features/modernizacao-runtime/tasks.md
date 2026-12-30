@@ -122,7 +122,7 @@ Os caminhos de código abaixo são relativos a `pspstates_v2_src/src/pspstates_v
 
 #### T4: Reservar regiões por capacidade de hardware
 
-- [ ] **Entregável:** lease de memória derivado do perfil, com critérios de recusa de RAM, cache e modelos adicionais registrados; sem escrituras antes de exclusiva.
+- [x] **Entregável:** lease de memória derivado do perfil, com critérios de recusa de RAM, cache e modelos adicionais registrados; sem escrituras antes de exclusiva.
 **Where**: `runtime_memory.c`
 **Depends on**: T1
 **Reuses**: mapas dos blobs, interfaces kernel de partição e layout CFW confirmado
